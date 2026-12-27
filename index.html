@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Tracker" />
+  <meta name="theme-color" content="#F6F6F7" />
   <title>Subscriptions & Installments Calendar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -93,7 +97,6 @@
             id="btnAdd"
             type="button"
             aria-label="Add subscription or installment"
-            title="Add new"
             class="w-10 h-10 rounded-full bg-gray-950 text-white shadow-soft flex items-center justify-center hover:bg-gray-800 active:scale-95 transition"
           >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
@@ -103,14 +106,24 @@
         </div>
       </div>
 
-      <!-- Back to this month pill -->
-      <div>
+      <!-- Back to this month pill & Sync Status -->
+      <div class="flex items-center justify-between gap-2">
         <button
           id="btnBackToMonth"
           type="button"
           class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-white border border-gray-200/80 text-xs font-semibold text-gray-700 shadow-sm hover:bg-gray-50 active:scale-95 transition"
         >
           Back to this month
+        </button>
+
+        <button
+          id="btnSyncStatus"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200/80 text-xs font-semibold text-gray-600 shadow-sm hover:bg-gray-50 active:scale-95 transition"
+          title="Cloud Sync & Backup Settings"
+        >
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-gray-400"></span>
+          <span id="syncLabel">Local Only</span>
         </button>
       </div>
     </header>
@@ -371,7 +384,11 @@
 
         <!-- Icon & Color Picker -->
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Badge Color & Initial</label>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Brand Icon</label>
+          <div id="iconPickerGrid" class="grid grid-cols-6 gap-2 mb-3">
+            <!-- Populated dynamically -->
+          </div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Accent Color &amp; Custom Initial</label>
           <div class="flex items-center gap-3">
             <input
               id="fieldBadgeText"
@@ -420,8 +437,15 @@
   <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
     <div class="bg-white w-full max-w-[340px] rounded-3xl p-5 shadow-2xl animate-fade-slide">
       <h3 class="text-base font-bold text-gray-950 mb-1">Calendar Options</h3>
-      <p class="text-xs text-gray-500 mb-4">Jump back to January 2027 or restore the default subscriptions.</p>
+      <p class="text-xs text-gray-500 mb-4">Manage cloud sync, backups, or restore defaults.</p>
       <div class="flex flex-col gap-2">
+        <button
+          id="btnOptSyncSettings"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-gray-950 text-white text-sm font-semibold hover:bg-gray-800 transition"
+        >
+          Cloud Sync &amp; Backup
+        </button>
         <button
           id="btnOptJumpCurrent"
           type="button"
@@ -447,13 +471,110 @@
     </div>
   </div>
 
-  <script>
+  <!-- CLOUD SYNC & BACKUP MODAL -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-slide">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-gray-950">Cloud Sync &amp; Backup</h3>
+          <p id="syncModalStatusText" class="text-xs text-gray-500">Currently saving to this browser only</p>
+        </div>
+        <button
+          id="btnCloseSyncModal"
+          type="button"
+          class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center hover:bg-gray-200 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Inline Feedback Banner -->
+      <div id="syncFeedback" class="hidden mb-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold"></div>
+
+      <!-- Firebase Realtime Database Config Input -->
+      <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 mb-4">
+        <label for="fieldFirebaseInput" class="block text-xs font-bold text-gray-800 mb-1">
+          Firebase Database URL or Config JSON
+        </label>
+        <p class="text-[11px] text-gray-500 mb-2">
+          Paste your Firebase Realtime Database URL (e.g. <span class="font-mono">https://...firebaseio.com</span>) or full <span class="font-mono">firebaseConfig</span> JSON.
+        </p>
+        <textarea
+          id="fieldFirebaseInput"
+          rows="3"
+          placeholder='https://your-project-default-rtdb.firebaseio.com'
+          class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-mono text-gray-800 focus:outline-none focus:border-gray-900"
+        ></textarea>
+        <div class="flex items-center gap-2 mt-2.5">
+          <button
+            id="btnConnectFirebase"
+            type="button"
+            class="flex-1 py-2 rounded-xl bg-gray-950 text-white text-xs font-semibold hover:bg-gray-800 transition"
+          >
+            Connect &amp; Sync
+          </button>
+          <button
+            id="btnDisconnectFirebase"
+            type="button"
+            class="hidden px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
+          >
+            Disconnect
+          </button>
+        </div>
+      </div>
+
+      <!-- Backup Safety Net: Export / Import JSON -->
+      <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
+        <p class="text-xs font-bold text-gray-800 mb-1">Manual Backup (JSON)</p>
+        <p class="text-[11px] text-gray-500 mb-3">Download a backup file or restore from one anytime.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            id="btnExportJson"
+            type="button"
+            class="py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition"
+          >
+            Export JSON
+          </button>
+          <label
+            for="inputImportJson"
+            class="py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition text-center cursor-pointer"
+          >
+            Import JSON
+          </label>
+          <input id="inputImportJson" type="file" accept="application/json,.json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getDatabase, ref, set, onValue } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+
+    // =========================================================================
+    // FIREBASE REAL-TIME SYNC CONFIG
+    // Paste your Firebase project's config below when hosting on GitHub Pages.
+    // Leave as-is to use localStorage, or paste it in the in-app Sync Settings.
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "PASTE_API_KEY",
+      authDomain: "PASTE_AUTH_DOMAIN",
+      databaseURL: "PASTE_DATABASE_URL",
+      projectId: "PASTE_PROJECT_ID",
+      storageBucket: "PASTE_STORAGE_BUCKET",
+      messagingSenderId: "PASTE_MESSAGING_SENDER_ID",
+      appId: "PASTE_APP_ID"
+    };
+
     (function () {
       'use strict';
 
       // --- CONSTANTS & DEFAULT DATA ---
       const STORAGE_KEY = 'sub_inst_tracker_v1';
       const CURRENCY_KEY = 'sub_inst_currency_v1';
+      const FB_CONFIG_KEY = 'sub_inst_fb_config_v1';
       const DEFAULT_YEAR = 2027;
       const DEFAULT_MONTH = 0; // January 2027 (0-indexed)
 
@@ -468,18 +589,33 @@
       ];
 
       const BRAND_PRESETS = [
-        { name: 'valU', type: 'installment', badgeText: 'vU', color: '#F59E0B', iconType: 'badge' },
-        { name: 'Sympl', type: 'installment', badgeText: 'SY', color: '#10B981', iconType: 'badge' },
-        { name: 'Souhoola', type: 'installment', badgeText: 'SO', color: '#0284C7', iconType: 'badge' },
-        { name: 'WE Internet', type: 'subscription', badgeText: 'WE', color: '#7C3AED', iconType: 'badge' },
-        { name: 'Netflix', type: 'subscription', badgeText: 'N', color: '#E50914', iconType: 'badge' },
-        { name: 'Spotify', type: 'subscription', badgeText: 'SP', color: '#1DB954', iconType: 'badge' },
-        { name: 'Apple', type: 'subscription', badgeText: 'AP', color: '#0EA5E9', iconType: 'icloud' },
+        { name: 'Vodafone', type: 'subscription', badgeText: 'VF', color: '#E60000', iconType: 'vodafone' },
+        { name: 'Talabat', type: 'installment', badgeText: 'TA', color: '#FF5A00', iconType: 'talabat' },
+        { name: 'Souhoola', type: 'installment', badgeText: 'SO', color: '#7C3AED', iconType: 'souhoola' },
+        { name: 'valU', type: 'installment', badgeText: 'vU', color: '#F59E0B', iconType: 'valu' },
+        { name: 'WE Internet', type: 'subscription', badgeText: 'WE', color: '#7C3AED', iconType: 'we' },
+        { name: 'Netflix', type: 'subscription', badgeText: 'N', color: '#E50914', iconType: 'netflix' },
+        { name: 'Spotify', type: 'subscription', badgeText: 'SP', color: '#1DB954', iconType: 'spotify' },
+        { name: 'Apple', type: 'subscription', badgeText: 'AP', color: '#111827', iconType: 'apple' },
+        { name: 'iCloud+', type: 'subscription', badgeText: 'iC', color: '#E0F2FE', iconType: 'icloud' },
         { name: 'Google', type: 'subscription', badgeText: 'G', color: '#FFFFFF', iconType: 'google' },
-        { name: 'Adobe', type: 'subscription', badgeText: 'Ai', color: '#DC2626', iconType: 'badge' },
-        { name: 'ChatGPT', type: 'subscription', badgeText: 'AI', color: '#111827', iconType: 'badge' },
-        { name: 'Shahid', type: 'subscription', badgeText: 'SH', color: '#059669', iconType: 'badge' },
+        { name: 'WATCH IT', type: 'subscription', badgeText: 'W', color: '#1A0507', iconType: 'watchit' },
         { name: 'Bank Loan', type: 'installment', badgeText: 'BK', color: '#334155', iconType: 'badge' }
+      ];
+
+      const ICON_OPTIONS = [
+        { id: 'vodafone', label: 'Vodafone', defaultColor: '#E60000' },
+        { id: 'talabat', label: 'Talabat', defaultColor: '#FF5A00' },
+        { id: 'souhoola', label: 'Souhoola', defaultColor: '#7C3AED' },
+        { id: 'google', label: 'Google', defaultColor: '#FFFFFF' },
+        { id: 'icloud', label: 'iCloud', defaultColor: '#E0F2FE' },
+        { id: 'watchit', label: 'WATCH IT', defaultColor: '#1A0507' },
+        { id: 'valu', label: 'valU', defaultColor: '#F59E0B' },
+        { id: 'we', label: 'WE', defaultColor: '#6D28D9' },
+        { id: 'apple', label: 'Apple', defaultColor: '#111827' },
+        { id: 'spotify', label: 'Spotify', defaultColor: '#1DB954' },
+        { id: 'netflix', label: 'Netflix', defaultColor: '#141414' },
+        { id: 'badge', label: 'Text', defaultColor: '#111827' }
       ];
 
       const DEFAULT_ITEMS = [
@@ -527,6 +663,96 @@
           badgeText: 'W',
           color: '#1A0507',
           note: 'Expired Nov 16 — toggle to reactivate'
+        },
+        {
+          id: 'item-1798389377816',
+          name: 'Souhoola',
+          type: 'installment',
+          amount: 1575,
+          day: 1,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: 6,
+          status: 'active',
+          iconType: 'souhoola',
+          badgeText: 'SO',
+          color: '#7C3AED',
+          note: '6-month plan'
+        },
+        {
+          id: 'item-1798389408449',
+          name: 'Souhoola',
+          type: 'installment',
+          amount: 1350,
+          day: 1,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: 12,
+          status: 'active',
+          iconType: 'souhoola',
+          badgeText: 'SO',
+          color: '#0284C7',
+          note: '12-month plan'
+        },
+        {
+          id: 'item-1798390103767',
+          name: 'Vodafone',
+          type: 'subscription',
+          amount: 355,
+          day: 17,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: null,
+          status: 'active',
+          iconType: 'vodafone',
+          badgeText: 'VO',
+          color: '#E60000',
+          note: ''
+        },
+        {
+          id: 'item-1798390369577',
+          name: 'Talabat',
+          type: 'installment',
+          amount: 250,
+          day: 4,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: 1,
+          status: 'active',
+          iconType: 'talabat',
+          badgeText: 'TA',
+          color: '#FF5A00',
+          note: ''
+        },
+        {
+          id: 'item-1798390395566',
+          name: 'Talabat',
+          type: 'installment',
+          amount: 420,
+          day: 6,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: 1,
+          status: 'active',
+          iconType: 'talabat',
+          badgeText: 'TA',
+          color: '#FF5A00',
+          note: ''
+        },
+        {
+          id: 'item-1798390433390',
+          name: 'Talabat',
+          type: 'installment',
+          amount: 250,
+          day: 18,
+          startMonth: '2027-01',
+          cycleMonths: 1,
+          totalInstallments: 1,
+          status: 'active',
+          iconType: 'talabat',
+          badgeText: 'TA',
+          color: '#FF5A00',
+          note: ''
         }
       ];
 
@@ -540,13 +766,48 @@
       let selectedIconType = 'badge';
       let activeDayModalDate = null;
 
+      // Firebase runtime state
+      let fbDb = null;
+      let fbTrackerRef = null;
+      let fbUnsubscribe = null;
+      let isCloudConnected = false;
+      let fbAppCounter = 0;
+
       // --- STORAGE HELPERS ---
+      function migrateItemIcons(list) {
+        let changed = false;
+        const migrated = list.map((item) => {
+          if (!item || (item.iconType && item.iconType !== 'badge')) return item;
+          const lower = String(item.name || '').toLowerCase();
+          if (lower.includes('vodafone')) {
+            changed = true;
+            return { ...item, iconType: 'vodafone', color: '#E60000' };
+          }
+          if (lower.includes('talabat')) {
+            changed = true;
+            return { ...item, iconType: 'talabat', color: '#FF5A00' };
+          }
+          if (lower.includes('souhoola')) {
+            changed = true;
+            return { ...item, iconType: 'souhoola', color: item.color || '#7C3AED' };
+          }
+          return item;
+        });
+        return { migrated, changed };
+      }
+
       function loadItems() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) return parsed;
+            if (Array.isArray(parsed)) {
+              const { migrated, changed } = migrateItemIcons(parsed);
+              if (changed) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+              }
+              return migrated;
+            }
           }
         } catch (e) {
           console.error('Failed to load items:', e);
@@ -554,12 +815,13 @@
         return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
       }
 
-      function saveItems() {
+      function saveItems(skipCloudPush = false) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
         } catch (e) {
           console.error('Failed to save items:', e);
         }
+        if (!skipCloudPush) pushToCloud();
       }
 
       function loadCurrency() {
@@ -570,11 +832,145 @@
         }
       }
 
-      function saveCurrency(curr) {
+      function saveCurrency(curr, skipCloudPush = false) {
         try {
           localStorage.setItem(CURRENCY_KEY, curr);
         } catch (e) {
           console.error('Failed to save currency:', e);
+        }
+        if (!skipCloudPush) pushToCloud();
+      }
+
+      // --- FIREBASE REAL-TIME SYNC ENGINE ---
+      function updateSyncUI(state, detailText) {
+        const dot = document.getElementById('syncDot');
+        const label = document.getElementById('syncLabel');
+        const modalStatus = document.getElementById('syncModalStatusText');
+        const btnDisconnect = document.getElementById('btnDisconnectFirebase');
+
+        if (state === 'connected') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          label.textContent = 'Cloud Synced';
+          modalStatus.textContent = detailText || 'Live real-time sync active across devices';
+          btnDisconnect.classList.remove('hidden');
+        } else if (state === 'connecting') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          label.textContent = 'Syncing...';
+          modalStatus.textContent = detailText || 'Connecting to Firebase...';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-gray-400';
+          label.textContent = 'Local Only';
+          modalStatus.textContent = detailText || 'Currently saving to this browser only';
+          btnDisconnect.classList.add('hidden');
+        }
+      }
+
+      function showSyncFeedback(message, isError = false) {
+        const el = document.getElementById('syncFeedback');
+        el.textContent = message;
+        el.className = `mb-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
+          isError ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'
+        }`;
+        el.classList.remove('hidden');
+      }
+
+      function isValidFirebaseConfig(cfg) {
+        return cfg && typeof cfg.databaseURL === 'string' && cfg.databaseURL.startsWith('https://');
+      }
+
+      function getActiveFirebaseConfig() {
+        // 1. Check hardcoded config at top of script
+        if (isValidFirebaseConfig(firebaseConfig)) {
+          return firebaseConfig;
+        }
+        // 2. Check saved in-app config in localStorage
+        try {
+          const saved = localStorage.getItem(FB_CONFIG_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (isValidFirebaseConfig(parsed)) return parsed;
+          }
+        } catch (e) {
+          console.error('Invalid saved Firebase config:', e);
+        }
+        return null;
+      }
+
+      function pushToCloud() {
+        if (!isCloudConnected || !fbTrackerRef) return;
+        set(fbTrackerRef, {
+          items,
+          currency,
+          updatedAt: Date.now()
+        }).catch((err) => {
+          console.error('Firebase write error:', err);
+          updateSyncUI('local', 'Sync write failed — check database rules');
+        });
+      }
+
+      function disconnectFirebase(clearSaved = true) {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        fbDb = null;
+        fbTrackerRef = null;
+        isCloudConnected = false;
+        if (clearSaved) {
+          try {
+            localStorage.removeItem(FB_CONFIG_KEY);
+          } catch (e) {}
+        }
+        updateSyncUI('local');
+      }
+
+      function connectFirebase(cfg) {
+        if (!isValidFirebaseConfig(cfg)) {
+          updateSyncUI('local');
+          return false;
+        }
+
+        disconnectFirebase(false);
+        updateSyncUI('connecting');
+
+        try {
+          fbAppCounter++;
+          const app = initializeApp(cfg, `tracker-sync-${fbAppCounter}`);
+          fbDb = getDatabase(app);
+          fbTrackerRef = ref(fbDb, 'trackerData');
+
+          fbUnsubscribe = onValue(
+            fbTrackerRef,
+            (snapshot) => {
+              isCloudConnected = true;
+              updateSyncUI('connected');
+              const data = snapshot.val();
+
+              if (data && Array.isArray(data.items)) {
+                const { migrated } = migrateItemIcons(data.items);
+                items = migrated;
+                if (data.currency) currency = data.currency;
+                saveItems(true);
+                saveCurrency(currency, true);
+                renderAll();
+              } else {
+                // Cloud is empty: seed it with current local/default data
+                pushToCloud();
+              }
+            },
+            (error) => {
+              console.error('Firebase listener error:', error);
+              isCloudConnected = false;
+              updateSyncUI('local', 'Connection error — check Database URL & Rules');
+              showSyncFeedback('Could not connect. Check your Database URL and Rules.', true);
+            }
+          );
+          return true;
+        } catch (err) {
+          console.error('Firebase init error:', err);
+          isCloudConnected = false;
+          updateSyncUI('local', 'Invalid Firebase config');
+          return false;
         }
       }
 
@@ -662,7 +1058,37 @@
 
       // --- ICON RENDERER ---
       function renderIconHTML(item, sizeClass = 'w-9 h-9') {
-        if (item.iconType === 'google') {
+        const type = item.iconType || 'badge';
+
+        if (type === 'vodafone') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#E60000] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path fill="#FFFFFF" d="M12.3 3.2c-4.7 0-8.5 3.8-8.5 8.5 0 4.8 3.8 8.6 8.5 8.6 4.7 0 8.5-3.8 8.5-8.6 0-4.7-3.8-8.5-8.5-8.5zm.3 13.7c-2.6 0-4.6-2-4.6-4.7 0-3.1 2.2-5.6 5.4-6.3.4-.1.7.2.6.6-.4 1.1-.6 1.8-.3 2.5.2.5.8.7 1.3.9 1.6.5 2.5 1.8 2.5 3.3 0 2.1-1.9 3.7-4.9 3.7z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'talabat') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#FF5A00] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path fill="#FFFFFF" d="M10.4 4.5h3.2v3.8h3.1v2.9h-3.1v4.4c0 1.1.5 1.6 1.6 1.6.5 0 1-.1 1.5-.3v2.8c-.7.3-1.5.5-2.5.5-2.6 0-3.8-1.4-3.8-4.1v-4.9H8.1V8.3h2.3V4.5z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'souhoola') {
+          const bg = item.color && item.color !== '#FFFFFF' ? item.color : '#6D28D9';
+          return `
+            <div class="${sizeClass} rounded-[10px] flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${bg};">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16.5 7.5c-.6-1.4-2.1-2.3-4.2-2.3-2.5 0-4.3 1.3-4.3 3.2 0 2 1.7 2.8 4.4 3.4 2.8.6 4.6 1.4 4.6 3.5 0 2.2-2 3.5-4.8 3.5-2.3 0-4.1-.9-4.9-2.4"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'google') {
           return `
             <div class="${sizeClass} rounded-[10px] bg-white border border-gray-200/90 shadow-xs flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24">
@@ -674,7 +1100,7 @@
             </div>
           `;
         }
-        if (item.iconType === 'icloud') {
+        if (type === 'icloud') {
           return `
             <div class="${sizeClass} rounded-[10px] bg-sky-100 border border-sky-200/70 flex items-center justify-center shrink-0">
               <svg class="w-5 h-5 text-sky-500" fill="currentColor" viewBox="0 0 24 24">
@@ -683,15 +1109,62 @@
             </div>
           `;
         }
-        if (item.iconType === 'watchit') {
+        if (type === 'watchit') {
           return `
-            <div class="${sizeClass} rounded-[10px] bg-gradient-to-br from-[#2B070B] to-[#991B1B] text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
-              W
+            <div class="${sizeClass} rounded-[10px] bg-gradient-to-br from-[#1A0507] to-[#991B1B] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M4 6.5l3.2 11 4.8-8.5 4.8 8.5 3.2-11"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'valu') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#F59E0B] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 8l3.5 8L12 8m2.5 0v5a3 3 0 006 0V8"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'we') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#6D28D9] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8l2.2 8 2.6-5.5L11 16l2.2-8m3.3 4h4m-4-3.5h4.5m-4.5 7h4.5m-4.5-7v7"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'apple') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#111827] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-.01 2.96 1.08.08 2.16-.52 2.83-1.33z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'spotify') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#1DB954] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" d="M6.5 9.8c3.6-1.1 7.9-.8 11 .9M7.6 13.4c2.9-.8 6.3-.6 8.8.8M8.6 16.8c2.2-.6 4.7-.4 6.6.6"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'netflix') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#141414] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                <path fill="#E50914" d="M6.5 3h3.2l4.6 12.2V3h3.2v18h-3.2L9.7 8.8V21H6.5V3z"/>
+              </svg>
             </div>
           `;
         }
         const bg = item.color || '#111827';
-        const text = (item.badgeText || item.name.slice(0, 2) || '•').toUpperCase();
+        const text = (item.badgeText || (item.name || '•').slice(0, 2)).toUpperCase();
         return `
           <div class="${sizeClass} rounded-[10px] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${bg};">
             ${escapeHTML(text)}
@@ -1023,7 +1496,44 @@
           btn.style.backgroundColor = hex;
           btn.addEventListener('click', () => {
             selectedColor = hex;
-            selectedIconType = 'badge';
+            if (selectedIconType !== 'souhoola') {
+              selectedIconType = 'badge';
+            }
+            renderIconPicker();
+            renderColorPalette();
+          });
+          container.appendChild(btn);
+        }
+      }
+
+      function renderIconPicker() {
+        const container = document.getElementById('iconPickerGrid');
+        if (!container) return;
+        container.innerHTML = '';
+        for (const opt of ICON_OPTIONS) {
+          const isSelected = selectedIconType === opt.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = opt.label;
+          btn.className = `p-1 rounded-xl flex flex-col items-center justify-center gap-1 transition ${
+            isSelected ? 'ring-2 ring-gray-950 bg-gray-100' : 'hover:bg-gray-50 border border-gray-100'
+          }`;
+          const previewItem = {
+            iconType: opt.id,
+            color: opt.id === 'souhoola' ? selectedColor : opt.defaultColor,
+            badgeText: (document.getElementById('fieldBadgeText').value || 'AB').toUpperCase(),
+            name: opt.label
+          };
+          btn.innerHTML = `
+            ${renderIconHTML(previewItem, 'w-8 h-8')}
+            <span class="text-[9px] font-semibold text-gray-500 truncate w-full text-center">${opt.label}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedIconType = opt.id;
+            if (opt.id !== 'badge' && opt.id !== 'souhoola') {
+              selectedColor = opt.defaultColor;
+            }
+            renderIconPicker();
             renderColorPalette();
           });
           container.appendChild(btn);
@@ -1047,6 +1557,7 @@
             document.getElementById('fieldBadgeText').value = preset.badgeText;
             selectedColor = preset.color === '#FFFFFF' ? '#111827' : preset.color;
             selectedIconType = preset.iconType;
+            renderIconPicker();
             renderColorPalette();
           });
           container.appendChild(chip);
@@ -1087,6 +1598,7 @@
           document.getElementById('btnDeleteInForm').classList.add('hidden');
         }
 
+        renderIconPicker();
         renderColorPalette();
         const modal = document.getElementById('formModal');
         modal.classList.remove('hidden');
@@ -1199,6 +1711,118 @@
 
       // Reset / Options Modal
       const resetModal = document.getElementById('resetModal');
+      const syncModal = document.getElementById('syncModal');
+
+      function openSyncModal() {
+        document.getElementById('syncFeedback').classList.add('hidden');
+        const activeCfg = getActiveFirebaseConfig();
+        if (activeCfg) {
+          document.getElementById('fieldFirebaseInput').value = activeCfg.apiKey && !activeCfg.apiKey.startsWith('PASTE_')
+            ? JSON.stringify(activeCfg, null, 2)
+            : activeCfg.databaseURL;
+        }
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      }
+
+      function closeSyncModal() {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      }
+
+      document.getElementById('btnSyncStatus').addEventListener('click', openSyncModal);
+      document.getElementById('btnCloseSyncModal').addEventListener('click', closeSyncModal);
+
+      document.getElementById('btnOptSyncSettings').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        openSyncModal();
+      });
+
+      document.getElementById('btnConnectFirebase').addEventListener('click', () => {
+        const raw = document.getElementById('fieldFirebaseInput').value.trim();
+        if (!raw) {
+          showSyncFeedback('Please paste a Firebase Database URL or Config JSON.', true);
+          return;
+        }
+
+        let cfg = null;
+        if (raw.startsWith('https://')) {
+          cfg = { databaseURL: raw.replace(/\/+$/, '') };
+        } else {
+          try {
+            // Allow pasting JS object literal or strict JSON
+            const cleaned = raw
+              .replace(/^const\s+firebaseConfig\s*=\s*/i, '')
+              .replace(/;$/, '')
+              .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+              .replace(/'/g, '"');
+            cfg = JSON.parse(cleaned);
+          } catch (e) {
+            showSyncFeedback('Invalid JSON format. Paste the Database URL or valid JSON.', true);
+            return;
+          }
+        }
+
+        if (!isValidFirebaseConfig(cfg)) {
+          showSyncFeedback('Config must include a valid https:// databaseURL.', true);
+          return;
+        }
+
+        try {
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg));
+        } catch (e) {}
+
+        if (connectFirebase(cfg)) {
+          showSyncFeedback('Connected! Syncing your data in real time...');
+        }
+      });
+
+      document.getElementById('btnDisconnectFirebase').addEventListener('click', () => {
+        disconnectFirebase(true);
+        document.getElementById('fieldFirebaseInput').value = '';
+        showSyncFeedback('Disconnected. Using local browser storage.');
+      });
+
+      // Export JSON
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const payload = JSON.stringify({ items, currency, exportedAt: new Date().toISOString() }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showSyncFeedback('Backup JSON downloaded!');
+      });
+
+      // Import JSON
+      document.getElementById('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          try {
+            const parsed = JSON.parse(evt.target.result);
+            const importedItems = Array.isArray(parsed) ? parsed : parsed.items;
+            if (!Array.isArray(importedItems)) throw new Error('Invalid format');
+            items = importedItems;
+            if (parsed.currency) currency = parsed.currency;
+            saveItems();
+            saveCurrency(currency);
+            renderAll();
+            showSyncFeedback(`Imported ${items.length} items successfully!`);
+          } catch (err) {
+            showSyncFeedback('Could not read backup file. Make sure it is a valid JSON export.', true);
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
       document.getElementById('btnRefresh').addEventListener('click', () => {
         resetModal.classList.remove('hidden');
         resetModal.classList.add('flex');
@@ -1227,7 +1851,7 @@
       });
 
       // Close modals on backdrop click
-      [document.getElementById('dayModal'), document.getElementById('formModal'), resetModal].forEach(modal => {
+      [document.getElementById('dayModal'), document.getElementById('formModal'), resetModal, syncModal].forEach(modal => {
         modal.addEventListener('click', (e) => {
           if (e.target === modal) {
             modal.classList.add('hidden');
@@ -1239,6 +1863,10 @@
       // --- INIT ---
       renderPresetChips();
       renderAll();
+      const initialFbConfig = getActiveFirebaseConfig();
+      if (initialFbConfig) {
+        connectFirebase(initialFbConfig);
+      }
     })();
   </script>
 </body>
