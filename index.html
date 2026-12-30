@@ -7,8 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Tracker" />
-  <meta name="theme-color" content="#F5F5F7" />
-  <title>Subscriptions & Installments Tracker</title>
+  <meta name="theme-color" content="#F6F6F7" />
+  <title>Subscriptions & Installments Calendar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +30,7 @@
   </script>
   <style>
     body {
-      background-color: #F5F5F7;
+      background-color: #F6F6F7;
       color: #111827;
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -38,6 +38,7 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
+    /* Subtle calendar transition */
     @keyframes fadeSlide {
       from {
         opacity: 0;
@@ -49,47 +50,47 @@
       }
     }
     .animate-fade-slide {
-      animation: fadeSlide 0.18s ease-out;
+      animation: fadeSlide 0.2s ease-out;
+    }
+    /* Hide scrollbar for preset chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
   </style>
 </head>
 <body class="min-h-screen flex justify-center py-6 px-4 sm:py-10">
-  <!-- Centered Mobile-First Container -->
-  <main class="w-full max-w-md flex flex-col gap-5">
-
-    <!-- 1. HEADER -->
+  <!-- Centered Mobile-Style Container -->
+  <main class="w-full max-w-[440px] flex flex-col gap-5">
+    
+    <!-- TOP HEADER -->
     <header class="flex flex-col gap-3 px-1">
       <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <h1 id="headerRemaining" class="text-[34px] leading-tight font-extrabold tracking-tight text-gray-950 tabular-nums">
-            EGP 0.00
+        <div>
+          <h1 id="headerTotal" class="text-[34px] leading-tight font-extrabold tracking-tight text-gray-950 tabular-nums">
+            —
           </h1>
           <p id="headerMonthLabel" class="text-sm font-medium text-gray-500 mt-0.5">
             Due in January
           </p>
           <p id="headerCountLabel" class="text-sm text-gray-400">
-            0 items
+            Loading…
           </p>
-
-          <!-- Monthly Paid Progress Bar (visible when >= 1 item is paid) -->
-          <div id="paidProgressWrap" class="hidden mt-2.5 max-w-[260px]">
-            <div class="w-full h-1.5 bg-gray-200/80 rounded-full overflow-hidden">
-              <div id="paidProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-            </div>
-            <p id="paidProgressText" class="text-xs font-medium text-gray-500 mt-1 tabular-nums"></p>
-          </div>
         </div>
 
         <!-- Top-Right Action Buttons -->
-        <div class="flex items-center gap-2.5 pt-1 shrink-0">
+        <div class="flex items-center gap-2.5 pt-1">
           <button
             id="btnRefresh"
             type="button"
-            aria-label="Sync or refresh"
-            title="Sync from Firebase"
+            aria-label="Reset or Refresh"
+            title="Options / Reset"
             class="w-10 h-10 rounded-full bg-white border border-gray-200/90 shadow-soft flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-95 transition"
           >
-            <svg id="refreshIcon" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
           </button>
@@ -106,7 +107,7 @@
         </div>
       </div>
 
-      <!-- 2. SECOND ROW CONTROLS -->
+      <!-- Back to this month pill & Sync Status -->
       <div class="flex items-center justify-between gap-2">
         <button
           id="btnBackToMonth"
@@ -120,7 +121,7 @@
           id="btnSyncStatus"
           type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200/80 text-xs font-semibold text-gray-600 shadow-sm hover:bg-gray-50 active:scale-95 transition"
-          title="Firebase Cloud Sync Settings"
+          title="Cloud Sync & Backup Settings"
         >
           <span id="syncDot" class="w-2 h-2 rounded-full bg-gray-400"></span>
           <span id="syncLabel">Local Only</span>
@@ -128,9 +129,10 @@
       </div>
     </header>
 
-    <!-- 3. MONTHLY CALENDAR CARD -->
-    <section class="bg-white rounded-2xl shadow-card p-5 border border-gray-100/80">
-      <div class="flex items-center justify-between mb-4">
+    <!-- MAIN CALENDAR CARD -->
+    <section class="bg-white rounded-[24px] shadow-card p-5 border border-gray-100/80">
+      <!-- Card Header: Month + Year & Chevrons -->
+      <div class="flex items-center justify-between mb-5">
         <div class="flex items-baseline gap-1.5">
           <h2 id="calMonthName" class="text-xl font-bold text-gray-950 tracking-tight">January</h2>
           <span id="calYear" class="text-xl font-medium text-gray-400 tabular-nums">2027</span>
@@ -159,7 +161,7 @@
         </div>
       </div>
 
-      <!-- Monday-First Weekday Row -->
+      <!-- Weekday Row (Starts on Monday) -->
       <div class="grid grid-cols-7 text-center mb-2">
         <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wide py-1">Mon</span>
         <span class="text-[11px] font-semibold text-gray-400 uppercase tracking-wide py-1">Tue</span>
@@ -171,14 +173,21 @@
       </div>
 
       <!-- 7-Column Calendar Grid -->
-      <div id="calendarGrid" class="grid grid-cols-7 gap-y-1.5 gap-x-1"></div>
+      <div id="calendarGrid" class="grid grid-cols-7 gap-y-2 gap-x-1">
+        <!-- Populated dynamically -->
+      </div>
     </section>
 
-    <!-- 4. 12-MONTH PROJECTION CARD -->
+    <section class="px-1 text-xs font-semibold text-gray-600">
+      <p id="amounts" aria-live="polite"></p>
+      <progress id="progress" max="1" value="0" style="width:100%;height:9px;accent-color:#059669"></progress>
+    </section>
+    <!-- SUMMARY STRIP: Yearly Projection & Currency Selector -->
     <section class="bg-white rounded-2xl shadow-soft border border-gray-100/80 px-4 py-3.5 flex items-center justify-between gap-3">
       <div>
         <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">12-Month Projection</p>
-        <p id="yearlyProjection" class="text-base font-bold text-gray-900 tabular-nums mt-0.5">EGP 0.00</p>
+        <p id="yearlyProjection" class="text-base font-bold text-gray-900 tabular-nums mt-0.5">—</p>
+    <p id="range" class="text-[10px] text-gray-500"></p>
       </div>
       <div class="flex items-center gap-1.5">
         <label for="currencySelect" class="text-xs font-medium text-gray-400">Currency</label>
@@ -188,51 +197,74 @@
         >
           <option value="EGP">EGP</option>
           <option value="USD">USD</option>
-          <option value="EUR">EUR</option>
-          <option value="GBP">GBP</option>
           <option value="SAR">SAR</option>
-          <option value="AED">AED</option>
+          <option value="EUR">EUR</option>
         </select>
       </div>
     </section>
 
-    <!-- 5. DUE IN [MONTH] PAYMENT LIST -->
+    <!-- DUE IN [MONTH] LIST -->
     <section class="flex flex-col gap-2.5">
-      <div class="flex items-center justify-between gap-2 px-1">
-        <div class="flex items-center gap-2 min-w-0">
-          <h3 id="dueListHeading" class="text-sm font-bold text-gray-900 truncate">Due in January</h3>
-          <button
-            id="btnClearDayFilter"
-            type="button"
-            class="hidden px-2.5 py-0.5 rounded-full bg-gray-900 text-white text-[11px] font-semibold hover:bg-gray-800 transition shrink-0"
-          >
-            Clear filter ×
-          </button>
-        </div>
-        <span class="text-[11px] font-medium text-gray-400 shrink-0">Tap ✓ to mark paid · Tap card to edit</span>
+      <div class="flex items-center justify-between px-1">
+        <h3 id="dueListHeading" class="text-sm font-bold text-gray-900">Due in January</h3>
+        <span id="dueListSub" class="text-xs font-medium text-gray-400">Tap item to edit</span>
       </div>
-      <div id="dueListContainer" class="flex flex-col gap-2"></div>
+      <div class="flex justify-between text-xs font-bold text-emerald-700"><button hidden id="clearFilter">Show full month</button><button hidden id="dayOptions">Day options</button></div>
+      <div id="dueListContainer" class="flex flex-col gap-2">
+        <!-- Populated dynamically -->
+      </div>
     </section>
 
-    <!-- PAUSED / INACTIVE ITEMS -->
-    <section id="pausedSection" class="flex flex-col gap-2.5 hidden pb-4">
+    <details id="upcoming" class="text-xs bg-white rounded-2xl p-4"><summary class="font-semibold">Starts in future months</summary><div id="futureRows"></div></details>
+    <!-- PAUSED / INACTIVE SECTION -->
+    <section id="pausedSection" class="flex flex-col gap-2.5 hidden">
       <div class="flex items-center justify-between px-1">
         <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Paused / Inactive</h3>
       </div>
-      <div id="pausedListContainer" class="flex flex-col gap-2"></div>
+      <div id="pausedListContainer" class="flex flex-col gap-2">
+        <!-- Populated dynamically -->
+      </div>
     </section>
 
   </main>
 
-  <!-- 6. ADD / EDIT ITEM MODAL -->
+  <!-- DAY DETAIL MODAL / SHEET -->
+  <div id="dayModal" class="fixed inset-0 z-40 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
+    <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] overflow-y-auto animate-fade-slide">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="dayModalTitle" class="text-lg font-bold text-gray-950">January 2, 2027</h3>
+          <p id="dayModalSubtitle" class="text-xs text-gray-400">1 item due</p>
+        </div>
+        <button
+          id="btnCloseDayModal"
+          type="button"
+          class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center hover:bg-gray-200 transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="dayModalItems" class="flex flex-col gap-3"></div>
+      <button
+        id="btnAddOnThisDay"
+        type="button"
+        class="mt-4 w-full py-2.5 rounded-xl bg-gray-100 text-gray-800 text-sm font-semibold hover:bg-gray-200 transition"
+      >
+        + Add another on this day
+      </button>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT MODAL -->
   <div id="formModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-slide">
+    <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-slide">
       <div class="flex items-center justify-between mb-4">
         <h3 id="formModalTitle" class="text-lg font-bold text-gray-950">Add Payment</h3>
         <button
           id="btnCloseFormModal"
           type="button"
-          aria-label="Close"
           class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center hover:bg-gray-200 transition"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -241,7 +273,7 @@
         </button>
       </div>
 
-      <!-- Type Toggle -->
+      <!-- Segmented Toggle: Subscription vs Installment -->
       <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-2xl mb-4">
         <button
           id="tabSubscription"
@@ -259,23 +291,31 @@
         </button>
       </div>
 
+      <!-- Quick-Preset Brand Chips -->
+      <div class="mb-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">Quick Presets</p>
+        <div id="presetChips" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
       <form id="itemForm" class="flex flex-col gap-3.5">
         <input type="hidden" id="fieldId" />
 
         <div>
-          <label for="fieldName" class="block text-xs font-semibold text-gray-600 mb-1">Name</label>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Name</label>
           <input
             id="fieldName"
             type="text"
             required
-            placeholder="e.g., Netflix, Souhoola, Vodafone"
+            placeholder="e.g., Netflix, valU iPhone 16"
             class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="fieldAmount" class="block text-xs font-semibold text-gray-600 mb-1">
+            <label class="block text-xs font-semibold text-gray-600 mb-1">
               Amount (<span id="formCurrencyLabel">EGP</span>)
             </label>
             <input
@@ -289,49 +329,58 @@
             />
           </div>
           <div>
-            <label for="fieldDay" class="block text-xs font-semibold text-gray-600 mb-1">Day of Month (1–31)</label>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Billing Day (1–31)</label>
             <input
               id="fieldDay"
               type="number"
               min="1"
               max="31"
               required
-              placeholder="1"
+              placeholder="15"
               class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-900 tabular-nums focus:outline-none focus:border-gray-900"
             />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <!-- Subscription-specific fields -->
+        <div id="subFields" class="grid grid-cols-2 gap-3">
           <div>
-            <label for="fieldStartMonth" class="block text-xs font-semibold text-gray-600 mb-1">Start Month</label>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Frequency</label>
+            <select
+              id="fieldCycle"
+              class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+            >
+              <option value="1">Monthly</option>
+              <option value="3">Every 3 Months</option>
+              <option value="6">Every 6 Months</option>
+              <option value="12">Yearly</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Month</label>
             <input
-              id="fieldStartMonth"
+              id="fieldSubStart"
               type="month"
               required
               class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
             />
           </div>
+        </div>
 
-          <!-- Subscription Cycle -->
-          <div id="subCycleWrap">
-            <label for="fieldCycleMonths" class="block text-xs font-semibold text-gray-600 mb-1">Cycle Months</label>
-            <select
-              id="fieldCycleMonths"
-              class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:border-gray-900"
-            >
-              <option value="1">Monthly (1)</option>
-              <option value="3">Quarterly (3)</option>
-              <option value="6">Semi-Annual (6)</option>
-              <option value="12">Yearly (12)</option>
-            </select>
-          </div>
-
-          <!-- Installment Total -->
-          <div id="instTotalWrap" class="hidden">
-            <label for="fieldTotalInstallments" class="block text-xs font-semibold text-gray-600 mb-1">Total Installments</label>
+        <!-- Installment-specific fields -->
+        <div id="instFields" class="hidden grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Start Month</label>
             <input
-              id="fieldTotalInstallments"
+              id="fieldInstStart"
+              type="month"
+              class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Total Installments</label>
+            <input
+              id="fieldTotalInst"
               type="number"
               min="1"
               max="120"
@@ -341,30 +390,34 @@
           </div>
         </div>
 
-        <!-- Status & Color Swatch Picker -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="fieldStatus" class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
-            <select
-              id="fieldStatus"
-              class="w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-gray-900 bg-white focus:outline-none focus:border-gray-900"
-            >
-              <option value="active">Active</option>
-              <option value="paused">Paused</option>
-            </select>
+        <!-- Icon & Color Picker -->
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Brand Icon</label>
+          <div id="iconPickerGrid" class="grid grid-cols-6 gap-2 mb-3">
+            <!-- Populated dynamically -->
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-600 mb-1.5">Color</label>
-            <div id="colorPalette" class="flex items-center gap-1.5 flex-wrap pt-0.5"></div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1.5">Accent Color &amp; Custom Initial</label>
+          <div class="flex items-center gap-3">
+            <input
+              id="fieldBadgeText"
+              type="text"
+              maxlength="3"
+              placeholder="AB"
+              class="w-16 text-center rounded-xl border border-gray-200 px-2 py-2 text-sm font-bold text-gray-900 uppercase focus:outline-none focus:border-gray-900"
+            />
+            <div id="colorPalette" class="flex items-center gap-1.5 flex-wrap">
+              <!-- Populated dynamically -->
+            </div>
           </div>
         </div>
 
+        <!-- Optional Note -->
         <div>
-          <label for="fieldNote" class="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Note (optional)</label>
           <input
             id="fieldNote"
             type="text"
-            placeholder="Plan details, promo rate, etc."
+            placeholder="Promo rate, plan details, etc."
             class="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
           />
         </div>
@@ -388,18 +441,55 @@
     </div>
   </div>
 
-  <!-- FIREBASE SYNC MODAL -->
+  <!-- RESET / OPTIONS MODAL -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="bg-white w-full max-w-[340px] rounded-3xl p-5 shadow-2xl animate-fade-slide">
+      <h3 class="text-base font-bold text-gray-950 mb-1">Calendar Options</h3>
+      <p class="text-xs text-gray-500 mb-4">Manage cloud sync, backups, or clear data.</p>
+      <div class="flex flex-col gap-2">
+        <button
+          id="btnOptSyncSettings"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-gray-950 text-white text-sm font-semibold hover:bg-gray-800 transition"
+        >
+          Cloud Sync &amp; Backup
+        </button>
+        <button
+          id="btnOptJumpCurrent"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-900 text-sm font-semibold hover:bg-gray-200 transition"
+        >
+          Jump to current month
+        </button>
+        <button
+          id="btnOptResetDefaults"
+          type="button"
+          class="w-full py-2.5 rounded-xl bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100 transition"
+        >
+          Clear all data
+        </button>
+        <button
+          id="btnOptCancel"
+          type="button"
+          class="w-full py-2 rounded-xl text-gray-500 text-xs font-semibold hover:text-gray-800 transition mt-1"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLOUD SYNC & BACKUP MODAL -->
   <div id="syncModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4">
-    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-slide">
+    <div class="bg-white w-full max-w-[440px] rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-slide">
       <div class="flex items-center justify-between mb-3">
         <div>
-          <h3 class="text-lg font-bold text-gray-950">Firebase Cloud Sync</h3>
-          <p id="syncModalStatusText" class="text-xs text-gray-500">Saving locally in this browser</p>
+          <h3 class="text-lg font-bold text-gray-950">Cloud Sync &amp; Backup</h3>
+          <p id="syncModalStatusText" class="text-xs text-gray-500">Currently saving to this browser only</p>
         </div>
         <button
           id="btnCloseSyncModal"
           type="button"
-          aria-label="Close"
           class="w-8 h-8 rounded-full bg-gray-100 text-gray-600 flex items-center justify-center hover:bg-gray-200 transition"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -408,54 +498,56 @@
         </button>
       </div>
 
+      <!-- Inline Feedback Banner -->
       <div id="syncFeedback" class="hidden mb-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold"></div>
 
+      <!-- Firebase Realtime Database Config Input -->
       <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100 mb-4">
-        <label for="fieldFirebaseUrl" class="block text-xs font-bold text-gray-800 mb-1">
-          Firebase Realtime Database URL
+        <label for="fieldFirebaseInput" class="block text-xs font-bold text-gray-800 mb-1">
+          Firebase Database URL or Config JSON
         </label>
         <p class="text-[11px] text-gray-500 mb-2">
-          Stored privately in this browser only (never in your public code).
+          Paste your Firebase Realtime Database URL (e.g. <span class="font-mono">https://...firebaseio.com</span>) or full <span class="font-mono">firebaseConfig</span> JSON.
         </p>
-        <input
-          id="fieldFirebaseUrl"
-          type="url"
-          placeholder="https://your-db-default-rtdb.firebaseio.com"
-          class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-xs font-mono text-gray-800 focus:outline-none focus:border-gray-900"
-        />
-        <div class="flex items-center gap-2 mt-3">
+        <textarea
+          id="fieldFirebaseInput"
+          rows="3"
+          placeholder='https://your-project-default-rtdb.firebaseio.com'
+          class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-mono text-gray-800 focus:outline-none focus:border-gray-900"
+        ></textarea>
+        <div class="flex items-center gap-2 mt-2.5">
           <button
             id="btnConnectFirebase"
             type="button"
-            class="flex-1 py-2.5 rounded-xl bg-gray-950 text-white text-xs font-semibold hover:bg-gray-800 transition"
+            class="flex-1 py-2 rounded-xl bg-gray-950 text-white text-xs font-semibold hover:bg-gray-800 transition"
           >
             Connect &amp; Sync
           </button>
           <button
             id="btnDisconnectFirebase"
             type="button"
-            class="hidden px-3.5 py-2.5 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
+            class="hidden px-3.5 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-semibold hover:bg-red-100 transition"
           >
             Disconnect
           </button>
         </div>
       </div>
 
-      <!-- Manual JSON Backup -->
+      <!-- Backup Safety Net: Export / Import JSON -->
       <div class="bg-gray-50 rounded-2xl p-3.5 border border-gray-100">
         <p class="text-xs font-bold text-gray-800 mb-1">Manual Backup (JSON)</p>
-        <p class="text-[11px] text-gray-500 mb-2.5">Export or import your items and paid history.</p>
+        <p class="text-[11px] text-gray-500 mb-3">Download a backup file or restore from one anytime.</p>
         <div class="grid grid-cols-2 gap-2">
           <button
             id="btnExportJson"
             type="button"
-            class="py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition"
+            class="py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition"
           >
             Export JSON
           </button>
           <label
             for="inputImportJson"
-            class="py-2 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition text-center cursor-pointer"
+            class="py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-100 transition text-center cursor-pointer"
           >
             Import JSON
           </label>
@@ -469,15 +561,11 @@
     (function () {
       'use strict';
 
-      // --- STORAGE KEYS (Backwards-compatible with existing localStorage) ---
-      const STORAGE_ITEMS_KEY = 'sub_inst_tracker_v1';
-      const STORAGE_CURRENCY_KEY = 'sub_inst_currency_v1';
-      const STORAGE_PAID_KEY = 'sub_inst_paid_v1';
-      const STORAGE_FB_URL_KEY = 'sub_inst_fb_url_v1';
-      const LEGACY_FB_CONFIG_KEY = 'sub_inst_fb_config_v1';
-
-      // Keep empty so public GitHub repo never exposes personal items
-      const DEFAULT_ITEMS = [];
+      // --- CONSTANTS & DEFAULT DATA ---
+      const STORAGE_KEY = 'sub_inst_tracker_v1';
+      const CURRENCY_KEY = 'sub_inst_currency_v1';
+      const FB_CONFIG_KEY = 'sub_inst_fb_config_v1';
+      const DEFAULT_YEAR=new Date().getFullYear(), DEFAULT_MONTH=new Date().getMonth();
 
       const MONTH_NAMES = [
         'January', 'February', 'March', 'April', 'May', 'June',
@@ -485,258 +573,260 @@
       ];
 
       const COLOR_SWATCHES = [
-        '#111827', '#EF4444', '#FF5A00', '#F59E0B', '#10B981',
-        '#0284C7', '#2563EB', '#7C3AED', '#EC4899'
+        '#111827', '#EF4444', '#F97316', '#EAB308', '#10B981',
+        '#0EA5E9', '#2563EB', '#7C3AED', '#EC4899'
       ];
 
-      // --- APPLICATION STATE ---
-      const today = new Date();
-      let viewYear = today.getFullYear();
-      let viewMonth = today.getMonth();
-      let selectedDayFilter = null;
+      const BRAND_PRESETS = [
+        { name:'Gym',type:'subscription',badgeText:'Gy',color:'#111827',iconType:'gym' },
+        { name:'Gemini',type:'subscription',badgeText:'Ge',color:'#4285F4',iconType:'gemini' },
+        { name:'Cloud',type:'subscription',badgeText:'Cl',color:'#2563EB',iconType:'cloud' },
+        { name: 'Vodafone', type: 'subscription', badgeText: 'VF', color: '#E60000', iconType: 'vodafone' },
+        { name: 'Talabat', type: 'installment', badgeText: 'TA', color: '#FF5A00', iconType: 'talabat' },
+        { name: 'Souhoola', type: 'installment', badgeText: 'SO', color: '#7C3AED', iconType: 'souhoola' },
+        { name: 'valU', type: 'installment', badgeText: 'vU', color: '#F59E0B', iconType: 'valu' },
+        { name: 'WE Internet', type: 'subscription', badgeText: 'WE', color: '#7C3AED', iconType: 'we' },
+        { name: 'Netflix', type: 'subscription', badgeText: 'N', color: '#E50914', iconType: 'netflix' },
+        { name: 'Spotify', type: 'subscription', badgeText: 'SP', color: '#1DB954', iconType: 'spotify' },
+        { name: 'Apple', type: 'subscription', badgeText: 'AP', color: '#111827', iconType: 'apple' },
+        { name: 'iCloud+', type: 'subscription', badgeText: 'iC', color: '#E0F2FE', iconType: 'icloud' },
+        { name: 'Google', type: 'subscription', badgeText: 'G', color: '#FFFFFF', iconType: 'google' },
+        { name: 'WATCH IT', type: 'subscription', badgeText: 'W', color: '#1A0507', iconType: 'watchit' },
+        { name: 'Bank Loan', type: 'installment', badgeText: 'BK', color: '#334155', iconType: 'badge' }
+      ];
 
-      let items = loadLocalItems();
-      let currency = loadLocalCurrency();
-      let paidMap = loadLocalPaid(); // { "YYYY-MM": { "<itemKey>": true } }
-      let firebaseUrl = loadSavedFirebaseUrl();
+      const ICON_OPTIONS = [
+        { id:'gym',label:'Gym',defaultColor:'#111827' },
+        { id:'gemini',label:'Gemini',defaultColor:'#4285F4' },
+        { id:'cloud',label:'Cloud',defaultColor:'#2563EB' },
+        { id: 'vodafone', label: 'Vodafone', defaultColor: '#E60000' },
+        { id: 'talabat', label: 'Talabat', defaultColor: '#FF5A00' },
+        { id: 'souhoola', label: 'Souhoola', defaultColor: '#7C3AED' },
+        { id: 'google', label: 'Google', defaultColor: '#FFFFFF' },
+        { id: 'icloud', label: 'iCloud', defaultColor: '#E0F2FE' },
+        { id: 'watchit', label: 'WATCH IT', defaultColor: '#1A0507' },
+        { id: 'valu', label: 'valU', defaultColor: '#F59E0B' },
+        { id: 'we', label: 'WE', defaultColor: '#6D28D9' },
+        { id: 'apple', label: 'Apple', defaultColor: '#111827' },
+        { id: 'spotify', label: 'Spotify', defaultColor: '#1DB954' },
+        { id: 'netflix', label: 'Netflix', defaultColor: '#141414' },
+        { id: 'badge', label: 'Text', defaultColor: '#111827' }
+      ];
 
+      const DEFAULT_ITEMS = [];
+
+      // --- STATE ---
+      let items = loadItems();
+      let currency = loadCurrency();
+      let viewYear = DEFAULT_YEAR;
+      let viewMonth = DEFAULT_MONTH;
       let formType = 'subscription';
       let selectedColor = '#111827';
-      let isSyncing = false;
+      let selectedIconType = 'badge';
+      let activeDayModalDate = null;
 
-      // --- LOCAL STORAGE HELPERS ---
-      function loadLocalItems() {
+      const URL_KEY='sub_inst_fb_url_v1', PAID_KEY='sub_inst_paid_v1';
+      const el=id=>document.getElementById(id);
+      function read(key, fallback=''){try{return localStorage.getItem(key)||fallback}catch{return fallback}}
+      function parse(s){try{return JSON.parse(s)}catch{return null}}
+      let paid=parse(read(PAID_KEY))||{}, selectedDay=null;
+      let base=read(URL_KEY)||parse(read(FB_CONFIG_KEY))?.databaseURL||'';
+      let connected=false, busy=false, dirty=false;
+      const monthKey=()=>formatYearMonth(viewYear,viewMonth);
+      const isPaid=item=>paid[monthKey()]?.[item.id]===true;
+      function cache(){
         try {
-          const raw = localStorage.getItem(STORAGE_ITEMS_KEY);
+          localStorage.setItem(STORAGE_KEY,JSON.stringify(items));
+          localStorage.setItem(CURRENCY_KEY,currency);
+          localStorage.setItem(PAID_KEY,JSON.stringify(paid));
+        } catch { showSyncFeedback('Browser storage unavailable.',true); }
+      }
+      function normalize(url){
+        const u=new URL(url);
+        if(u.protocol!=='https:' || !/^[a-z0-9-]+(?:\.firebaseio\.com|\.[a-z0-9-]+\.firebasedatabase\.app)$/.test(u.host) || !/^\/(?:trackerData\.json)?$/.test(u.pathname)) throw Error('Check the database URL');
+        return u.origin;
+      }
+      function valid(list){
+        return Array.isArray(list) && list.every(i=>i && typeof i.id==='string' && /^[\w-]+$/.test(i.id) && typeof i.name==='string' && /^\d{4}-(0[1-9]|1[012])$/.test(i.startMonth) && Number.isFinite(+i.amount) && (!i.color||/^#[a-f0-9]{6}$/i.test(i.color)) && (!i.badgeText||typeof i.badgeText==='string')) && new Set(list.map(i=>i.id)).size===list.length;
+      }
+      function lock(value){busy=value;document.body.inert=value}
+      async function request(method='GET',body){
+        const response=await fetch(normalize(base)+'/trackerData.json',{method,cache:'no-store',signal:AbortSignal.timeout?.(12000),
+          headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        if(!response.ok) throw Error('HTTP '+response.status);
+        return response.json();
+      }
+      async function pull(){
+        if(!base||busy||dirty)return;
+        lock(true); updateSyncUI('connecting');
+        try{
+          base=normalize(base);
+          const data=await request();
+          if(!data || !valid(data.items??[]) || (data.currency&&!/^[A-Z]{3}$/.test(data.currency)) || (data.paid && typeof data.paid!=='object')) throw Error('Empty or unexpected cloud data');
+          if(!data.items && items.length && !confirm('Cloud has no items. Replace the browser list with an empty list?'))throw Error('Cancelled');
+          items=data.items??[];currency=data.currency||'EGP';paid=data.paid||{};
+          connected=true;cache();localStorage.setItem(URL_KEY,base);
+          updateSyncUI('connected');showSyncFeedback('Cloud data loaded.');
+        }catch(e){
+          connected=false;updateSyncUI('local','Could not read cloud. Showing browser copy.');
+          showSyncFeedback('Cloud read failed. '+e.message,true);
+        }finally{lock(false);renderAll()}
+      }
+      async function save(change){
+        cache();
+        if(!base)return;
+        dirty=true;
+        if(!connected){updateSyncUI('local','Local changes only. Export before reconnecting.');return}
+        lock(true);updateSyncUI('connecting');
+        try{
+          await request('PATCH',{...change,updatedAt:Date.now()});
+          dirty=false;updateSyncUI('connected');
+        }catch{
+          connected=false;updateSyncUI('local','Upload failed. Export your changes before reconnecting.');
+          alert('Saved locally only. Export JSON before reloading or reconnecting.');
+        }finally{lock(false)}
+      }
+      function saveItems(){save({items})}
+      function saveCurrency(){save({currency})}
+      function toggle(item){
+        const key=monthKey(), value=!isPaid(item);
+        const group=paid[key]??={};
+        if(value)group[item.id]=true;else delete group[item.id];
+        if(!Object.keys(group).length)delete paid[key];
+        save({['paid/'+key+'/'+item.id]:value||null});
+        renderAll();
+      }
+      function filterDay(day){selectedDay=selectedDay===day?null:day;renderAll()}
+      function paymentSummary(occs,total){
+        const done=occs.filter(o=>isPaid(o.item));
+        const amount=done.reduce((s,o)=>s+Number(o.item.amount),0);
+        el('amounts').textContent='Remaining '+formatMoney(Math.max(0,total-amount))+' · Paid '+formatMoney(amount);
+        el('progress').value=total?amount/total:done.length/Math.max(1,occs.length);
+        el('clearFilter').hidden=el('dayOptions').hidden=!selectedDay;
+        el('range').textContent=monthKey()+' → '+formatYearMonth(viewYear+(viewMonth>0?1:0),(viewMonth+11)%12)+' · Includes paid bills';
+        const future=items.filter(i=>i.status==='active'&&i.startMonth>monthKey()).sort((a,b)=>a.startMonth.localeCompare(b.startMonth));
+        el('upcoming').hidden=!future.length;
+        el('futureRows').replaceChildren();
+        for(const i of future){
+          const btn=document.createElement('button');
+          btn.className='block w-full text-left py-2';
+          btn.textContent=i.startMonth+' · '+i.name+' · '+formatMoney(i.amount);
+          btn.onclick=()=>openFormModal(i);el('futureRows').append(btn);
+        }
+      }
+
+      let fbAppCounter = 0;
+
+      // --- STORAGE HELPERS ---
+      function migrateItemIcons(list) {
+        let changed = false;
+        const migrated = list.map((item) => {
+          if (!item || (item.iconType && item.iconType !== 'badge')) return item;
+          const lower = String(item.name || '').toLowerCase();
+          if (lower.includes('vodafone')) {
+            changed = true;
+            return { ...item, iconType: 'vodafone', color: '#E60000' };
+          }
+          if (lower.includes('talabat')) {
+            changed = true;
+            return { ...item, iconType: 'talabat', color: '#FF5A00' };
+          }
+          if (lower.includes('souhoola')) {
+            changed = true;
+            return { ...item, iconType: 'souhoola', color: item.color || '#7C3AED' };
+          }
+          return item;
+        });
+        return { migrated, changed };
+      }
+
+      function loadItems() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) return parsed;
+            if (Array.isArray(parsed)) {
+              const { migrated, changed } = migrateItemIcons(parsed);
+              if (changed) {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+              }
+              return migrated;
+            }
           }
         } catch (e) {
-          console.error('Failed to read local items:', e);
+          console.error('Failed to load items:', e);
         }
         return JSON.parse(JSON.stringify(DEFAULT_ITEMS));
       }
 
-      function loadLocalCurrency() {
+
+      function loadCurrency() {
         try {
-          return localStorage.getItem(STORAGE_CURRENCY_KEY) || 'EGP';
+          return localStorage.getItem(CURRENCY_KEY) || 'EGP';
         } catch (e) {
           return 'EGP';
         }
       }
 
-      function loadLocalPaid() {
-        try {
-          const raw = localStorage.getItem(STORAGE_PAID_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') return parsed;
-          }
-        } catch (e) {
-          console.error('Failed to read local paid map:', e);
-        }
-        return {};
-      }
 
-      function loadSavedFirebaseUrl() {
-        try {
-          const direct = localStorage.getItem(STORAGE_FB_URL_KEY);
-          if (direct && direct.startsWith('https://')) return cleanUrl(direct);
-
-          // Backwards-compatible fallback if user saved URL in previous version
-          const legacy = localStorage.getItem(LEGACY_FB_CONFIG_KEY);
-          if (legacy) {
-            const parsed = JSON.parse(legacy);
-            if (parsed && typeof parsed.databaseURL === 'string' && parsed.databaseURL.startsWith('https://')) {
-              const cleaned = cleanUrl(parsed.databaseURL);
-              localStorage.setItem(STORAGE_FB_URL_KEY, cleaned);
-              return cleaned;
-            }
-          }
-        } catch (e) {
-          console.error('Failed to read saved Firebase URL:', e);
-        }
-        return '';
-      }
-
-      function cleanUrl(url) {
-        return String(url || '').trim().replace(/\/+$/, '').replace(/\/trackerData\.json$/i, '');
-      }
-
-      function saveLocalState() {
-        try {
-          localStorage.setItem(STORAGE_ITEMS_KEY, JSON.stringify(items));
-          localStorage.setItem(STORAGE_CURRENCY_KEY, currency);
-          localStorage.setItem(STORAGE_PAID_KEY, JSON.stringify(paidMap));
-        } catch (e) {
-          console.error('Failed to save local state:', e);
-        }
-      }
-
-      // --- FIREBASE REST SYNC (fetch GET / PUT) ---
-      function updateSyncUI(status, detail) {
+      function updateSyncUI(state, detailText) {
         const dot = document.getElementById('syncDot');
         const label = document.getElementById('syncLabel');
-        const modalText = document.getElementById('syncModalStatusText');
+        const modalStatus = document.getElementById('syncModalStatusText');
         const btnDisconnect = document.getElementById('btnDisconnectFirebase');
 
-        if (status === 'connected') {
+        if (state === 'connected') {
           dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
           label.textContent = 'Cloud Synced';
-          modalText.textContent = detail || 'Connected to Firebase Realtime Database';
+          modalStatus.textContent = detailText || 'Refresh on open and return';
           btnDisconnect.classList.remove('hidden');
-        } else if (status === 'syncing') {
+        } else if (state === 'connecting') {
           dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
           label.textContent = 'Syncing...';
-          modalText.textContent = detail || 'Syncing with Firebase...';
-          btnDisconnect.classList.remove('hidden');
-        } else if (status === 'error') {
-          dot.className = 'w-2 h-2 rounded-full bg-red-500';
-          label.textContent = 'Sync Error';
-          modalText.textContent = detail || 'Could not reach Firebase';
-          if (firebaseUrl) btnDisconnect.classList.remove('hidden');
+          modalStatus.textContent = detailText || 'Connecting to Firebase...';
         } else {
           dot.className = 'w-2 h-2 rounded-full bg-gray-400';
           label.textContent = 'Local Only';
-          modalText.textContent = detail || 'Saving locally in this browser';
+          modalStatus.textContent = detailText || 'Currently saving to this browser only';
           btnDisconnect.classList.add('hidden');
         }
       }
 
-      function showSyncFeedback(msg, isError = false) {
+      function showSyncFeedback(message, isError = false) {
         const el = document.getElementById('syncFeedback');
-        el.textContent = msg;
+        el.textContent = message;
         el.className = `mb-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold ${
           isError ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'
         }`;
         el.classList.remove('hidden');
       }
 
-      /**
-       * Fetches remote trackerData from Firebase FIRST.
-       * Never overwrites remote data with empty defaults on startup.
-       */
-      async function fetchFromFirebase(pushIfEmpty = false) {
-        if (!firebaseUrl) {
-          updateSyncUI('local');
-          return false;
-        }
-        isSyncing = true;
-        updateSyncUI('syncing');
-        const refreshIcon = document.getElementById('refreshIcon');
-        refreshIcon.classList.add('animate-spin');
 
-        try {
-          const res = await fetch(`${firebaseUrl}/trackerData.json`, { cache: 'no-store' });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
 
-          if (data && typeof data === 'object') {
-            if (Array.isArray(data.items)) {
-              items = data.items;
-            }
-            if (typeof data.currency === 'string' && data.currency) {
-              currency = data.currency;
-            }
-            if (data.paid && typeof data.paid === 'object') {
-              paidMap = data.paid;
-            }
-            saveLocalState();
-            updateSyncUI('connected');
-            renderAll();
-            return true;
-          } else if (pushIfEmpty && items.length > 0) {
-            // Remote database is completely empty, but user has local items
-            await pushToFirebase();
-            return true;
-          } else {
-            updateSyncUI('connected');
-            renderAll();
-            return true;
-          }
-        } catch (err) {
-          console.error('Firebase GET failed:', err);
-          updateSyncUI('error', 'Failed to fetch from Firebase — check URL & rules');
-          return false;
-        } finally {
-          isSyncing = false;
-          refreshIcon.classList.remove('animate-spin');
-        }
-      }
-
-      async function pushToFirebase() {
-        saveLocalState();
-        if (!firebaseUrl) return;
-        updateSyncUI('syncing');
-
-        try {
-          const payload = {
-            items,
-            currency,
-            paid: paidMap,
-            updatedAt: Date.now()
-          };
-          const res = await fetch(`${firebaseUrl}/trackerData.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          updateSyncUI('connected');
-        } catch (err) {
-          console.error('Firebase PUT failed:', err);
-          updateSyncUI('error', 'Failed to save to Firebase — check URL & rules');
-        }
-      }
-
-      // --- ITEM & DATE HELPERS ---
-      function getMonthKey(year, month) {
-        return `${year}-${String(month + 1).padStart(2, '0')}`;
-      }
-
-      function getItemKey(item) {
-        if (item && item.id) return String(item.id);
-        const safeName = String(item?.name || 'item').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
-        return `${safeName}_${item?.day || 1}`;
-      }
-
-      function isItemPaid(item, year, month) {
-        const mKey = getMonthKey(year, month);
-        const iKey = getItemKey(item);
-        return Boolean(paidMap[mKey] && paidMap[mKey][iKey]);
-      }
-
-      function toggleItemPaid(item, year, month) {
-        const mKey = getMonthKey(year, month);
-        const iKey = getItemKey(item);
-        if (!paidMap[mKey]) paidMap[mKey] = {};
-
-        if (paidMap[mKey][iKey]) {
-          delete paidMap[mKey][iKey];
-          if (Object.keys(paidMap[mKey]).length === 0) {
-            delete paidMap[mKey];
-          }
-        } else {
-          paidMap[mKey][iKey] = true;
-        }
-
-        renderAll();
-        pushToFirebase();
-      }
-
+      // --- DATE & CALCULATION ENGINE ---
       function parseYearMonth(ym) {
-        if (!ym || !ym.includes('-')) return { year: viewYear, month: viewMonth };
-        const [y, m] = ym.split('-');
-        return { year: parseInt(y, 10), month: parseInt(m, 10) - 1 };
+        if (!ym || !ym.includes('-')) return { year: DEFAULT_YEAR, month: DEFAULT_MONTH };
+        const parts = ym.split('-');
+        return {
+          year: parseInt(parts[0], 10),
+          month: parseInt(parts[1], 10) - 1
+        };
+      }
+
+      function formatYearMonth(y, m) {
+        return `${y}-${String(m + 1).padStart(2, '0')}`;
       }
 
       function getDaysInMonth(year, month) {
         return new Date(year, month + 1, 0).getDate();
       }
 
+      /**
+       * Checks if an active item is due in a given (year, month).
+       * Returns null if not due, or an object with effectiveDay and installmentInfo.
+       */
       function getItemOccurrenceInMonth(item, year, month) {
-        if (item.status === 'paused') return null;
+        if (item.status !== 'active') return null;
         const start = parseYearMonth(item.startMonth);
         const diffMonths = (year - start.year) * 12 + (month - start.month);
         if (diffMonths < 0) return null;
@@ -771,7 +861,7 @@
           const occ = getItemOccurrenceInMonth(item, year, month);
           if (occ) list.push(occ);
         }
-        list.sort((a, b) => a.effectiveDay - b.effectiveDay || String(a.item.name).localeCompare(String(b.item.name)));
+        list.sort((a, b) => a.effectiveDay - b.effectiveDay || a.item.name.localeCompare(b.item.name));
         return list;
       }
 
@@ -795,13 +885,140 @@
         })}`;
       }
 
-      function getDisplayColor(color) {
-        if (!color || String(color).toUpperCase() === '#FFFFFF') return '#2563EB';
-        return color;
+      // --- ICON RENDERER ---
+      function iconFor(item){
+        const n=String(item.name||'').toLowerCase();
+        if(item.iconType==='google'&&/google ai|gemini/.test(n))return 'gemini';
+        if(item.iconType && item.iconType!=='badge')return item.iconType;
+        for(const [pattern,id] of [[/talab[ao]t/,'talabat'],[/gym/,'gym'],[/gemini|google ai/,'gemini'],[/icloud/,'icloud'],[/cloud/,'cloud'],[/s[ou]+h[ou]+la/,'souhoola'],[/vodafone/,'vodafone'],[/watch it/,'watchit']])if(pattern.test(n))return id;
+        return 'badge';
+      }
+      function renderIconHTML(item, sizeClass = 'w-9 h-9') {
+        const type=iconFor(item);
+        const shapes={
+          gym:'<path d="M3 10v4m3-7v10m3-12v14m0-7h6m0-7v14m3-12v10m3-7v4" stroke="white" stroke-width="2" stroke-linecap="round"/>',
+          gemini:'<path fill="white" d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0"/>',
+          cloud:'<path fill="white" d="M6 19a5 5 0 0 1-1-10 7 7 0 0 1 13.5 1A4.5 4.5 0 0 1 18 19Z"/>'
+        };
+        if(Object.hasOwn(shapes,type)){
+          const bg=type==='gym'?'#111827':type==='cloud'?'#2563eb':'linear-gradient(135deg,#ec4899,#8054ea,#2688ff)';
+          return `<div class="${sizeClass} rounded-[10px] flex items-center justify-center shrink-0" style="background:${bg}"><svg viewBox="0 0 24 24" width="76%" fill="none">${shapes[type]}</svg></div>`;
+        }
+
+        if (type === 'vodafone') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#E60000] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path fill="#FFFFFF" d="M12.3 3.2c-4.7 0-8.5 3.8-8.5 8.5 0 4.8 3.8 8.6 8.5 8.6 4.7 0 8.5-3.8 8.5-8.6 0-4.7-3.8-8.5-8.5-8.5zm.3 13.7c-2.6 0-4.6-2-4.6-4.7 0-3.1 2.2-5.6 5.4-6.3.4-.1.7.2.6.6-.4 1.1-.6 1.8-.3 2.5.2.5.8.7 1.3.9 1.6.5 2.5 1.8 2.5 3.3 0 2.1-1.9 3.7-4.9 3.7z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'talabat') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#FF5A00] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path fill="#FFFFFF" d="M10.4 4.5h3.2v3.8h3.1v2.9h-3.1v4.4c0 1.1.5 1.6 1.6 1.6.5 0 1-.1 1.5-.3v2.8c-.7.3-1.5.5-2.5.5-2.6 0-3.8-1.4-3.8-4.1v-4.9H8.1V8.3h2.3V4.5z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'souhoola') {
+          const bg = item.color && item.color !== '#FFFFFF' ? item.color : '#6D28D9';
+          return `
+            <div class="${sizeClass} rounded-[10px] flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${bg};">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M16.5 7.5c-.6-1.4-2.1-2.3-4.2-2.3-2.5 0-4.3 1.3-4.3 3.2 0 2 1.7 2.8 4.4 3.4 2.8.6 4.6 1.4 4.6 3.5 0 2.2-2 3.5-4.8 3.5-2.3 0-4.1-.9-4.9-2.4"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'google') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-white border border-gray-200/90 shadow-xs flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'icloud') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-sky-100 border border-sky-200/70 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-sky-500" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'watchit') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-gradient-to-br from-[#1A0507] to-[#991B1B] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M4 6.5l3.2 11 4.8-8.5 4.8 8.5 3.2-11"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'valu') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#F59E0B] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 8l3.5 8L12 8m2.5 0v5a3 3 0 006 0V8"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'we') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#6D28D9] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8l2.2 8 2.6-5.5L11 16l2.2-8m3.3 4h4m-4-3.5h4.5m-4.5 7h4.5m-4.5-7v7"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'apple') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#111827] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.15 1.85-.01 2.96 1.08.08 2.16-.52 2.83-1.33z"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'spotify') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#1DB954] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                <path stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" d="M6.5 9.8c3.6-1.1 7.9-.8 11 .9M7.6 13.4c2.9-.8 6.3-.6 8.8.8M8.6 16.8c2.2-.6 4.7-.4 6.6.6"/>
+              </svg>
+            </div>
+          `;
+        }
+        if (type === 'netflix') {
+          return `
+            <div class="${sizeClass} rounded-[10px] bg-[#141414] flex items-center justify-center shrink-0 shadow-xs">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+                <path fill="#E50914" d="M6.5 3h3.2l4.6 12.2V3h3.2v18h-3.2L9.7 8.8V21H6.5V3z"/>
+              </svg>
+            </div>
+          `;
+        }
+        const bg = item.color && item.color.toUpperCase()!=='#FFFFFF' ? item.color : '#111827';
+        const text = (item.badgeText || (item.name || '•').slice(0, 2)).toUpperCase();
+        return `
+          <div class="${sizeClass} rounded-[10px] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-xs" style="background-color: ${bg};">
+            ${escapeHTML(text)}
+          </div>
+        `;
       }
 
       function escapeHTML(str) {
-        return String(str || '')
+        return String(str)
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
@@ -811,261 +1028,196 @@
       // --- RENDERING ---
       function renderAll() {
         const occs = getOccurrencesForMonth(viewYear, viewMonth);
+        if(selectedDay&&!occs.some(o=>o.effectiveDay===selectedDay))selectedDay=null;
         const monthName = MONTH_NAMES[viewMonth];
 
-        let totalAmount = 0;
-        let paidAmount = 0;
-        let paidCount = 0;
-
-        for (const occ of occs) {
-          const amt = Number(occ.item.amount) || 0;
-          totalAmount += amt;
-          if (isItemPaid(occ.item, viewYear, viewMonth)) {
-            paidAmount += amt;
-            paidCount++;
-          }
-        }
-
-        const remainingAmount = Math.max(0, totalAmount - paidAmount);
-
         // 1. Header
-        document.getElementById('headerRemaining').textContent = formatMoney(remainingAmount);
+        const monthTotal = occs.reduce((sum, o) => sum + (Number(o.item.amount) || 0), 0);
+        document.getElementById('headerTotal').textContent = formatMoney(monthTotal);
         document.getElementById('headerMonthLabel').textContent = `Due in ${monthName}`;
-        const itemWord = occs.length === 1 ? 'item' : 'items';
-        document.getElementById('headerCountLabel').textContent = paidCount > 0
-          ? `${occs.length} ${itemWord} · ${paidCount} paid`
-          : `${occs.length} ${itemWord}`;
 
-        // Progress Bar
-        const progressWrap = document.getElementById('paidProgressWrap');
-        const progressBar = document.getElementById('paidProgressBar');
-        const progressText = document.getElementById('paidProgressText');
-
-        if (occs.length > 0 && paidCount > 0) {
-          progressWrap.classList.remove('hidden');
-          const pct = Math.min(100, Math.round((paidCount / occs.length) * 100));
-          progressBar.style.width = `${pct}%`;
-
-          if (paidCount === occs.length) {
-            progressText.textContent = `All paid! (${formatMoney(totalAmount)})`;
-            progressText.className = 'text-xs font-semibold text-emerald-600 mt-1 tabular-nums';
-          } else {
-            progressText.textContent = `Paid ${formatMoney(paidAmount)} of ${formatMoney(totalAmount)}`;
-            progressText.className = 'text-xs font-medium text-gray-500 mt-1 tabular-nums';
-          }
+        const subCount = occs.filter(o => o.item.type === 'subscription').length;
+        const instCount = occs.filter(o => o.item.type === 'installment').length;
+        let countText = '';
+        if (instCount > 0 && subCount > 0) {
+          countText = `${subCount} ${subCount === 1 ? 'renewal' : 'renewals'} · ${instCount} ${instCount === 1 ? 'installment' : 'installments'}`;
+        } else if (instCount > 0) {
+          countText = `${instCount} ${instCount === 1 ? 'installment' : 'installments'}`;
         } else {
-          progressWrap.classList.add('hidden');
+          countText = `${subCount} ${subCount === 1 ? 'renewal' : 'renewals'}`;
         }
+        document.getElementById('headerCountLabel').textContent = countText;
 
-        // Back to this month button
-        const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
-        document.getElementById('btnBackToMonth').classList.toggle('opacity-60', isCurrentMonth && !selectedDayFilter);
+        // Back to this month button visibility/styling
+        const isDefaultMonth = viewYear === DEFAULT_YEAR && viewMonth === DEFAULT_MONTH;
+        const btnBack = document.getElementById('btnBackToMonth');
+        btnBack.classList.toggle('opacity-60', isDefaultMonth);
 
-        // 2. Calendar Header & Grid
+        // 2. Calendar Header
         document.getElementById('calMonthName').textContent = monthName;
         document.getElementById('calYear').textContent = viewYear;
+
+        // 3. Calendar Grid (Monday-first)
         renderCalendarGrid(occs);
 
-        // 3. Projection & Currency
-        document.getElementById('yearlyProjection').textContent = formatMoney(calculateYearlyProjection(viewYear, viewMonth));
+        // 4. Yearly Projection & Currency
+        const projection = calculateYearlyProjection(viewYear, viewMonth);
+        document.getElementById('yearlyProjection').textContent = formatMoney(projection);
         document.getElementById('currencySelect').value = currency;
 
-        // 4. Payment List & Paused List
-        renderDueList(occs, monthName);
+        // 5. Due List
+        paymentSummary(occs,monthTotal);renderDueList(selectedDay?occs.filter(o=>o.effectiveDay===selectedDay):occs, monthName);
+
+        // 6. Paused List
         renderPausedList();
       }
 
       function renderCalendarGrid(occs) {
         const grid = document.getElementById('calendarGrid');
         grid.innerHTML = '';
+        grid.classList.remove('animate-fade-slide');
+        void grid.offsetWidth;
+        grid.classList.add('animate-fade-slide');
 
-        // Group occurrences by day
+        // Map day -> occurrences
         const dayMap = {};
         for (const occ of occs) {
           if (!dayMap[occ.effectiveDay]) dayMap[occ.effectiveDay] = [];
           dayMap[occ.effectiveDay].push(occ);
         }
 
-        const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
-        const mondayIndex = (firstDayOfMonth + 6) % 7;
+        const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun..6=Sat
+        const mondayIndex = (firstDayOfMonth + 6) % 7; // 0=Mon..6=Sun
         const daysInMonth = getDaysInMonth(viewYear, viewMonth);
         const daysInPrevMonth = getDaysInMonth(viewYear, viewMonth - 1);
-        const totalCells = Math.ceil((mondayIndex + daysInMonth) / 7) * 7;
 
-        const isTodayMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+        const totalCells = Math.ceil((mondayIndex + daysInMonth) / 7) * 7;
 
         for (let i = 0; i < totalCells; i++) {
           const cell = document.createElement('button');
           cell.type = 'button';
+          cell.className = 'h-12 flex items-center justify-center rounded-xl transition relative focus:outline-none';
 
           if (i < mondayIndex) {
+            // Previous month day
             const prevDay = daysInPrevMonth - mondayIndex + i + 1;
-            cell.className = 'h-12 flex flex-col items-center justify-center rounded-xl text-gray-300 cursor-default';
-            cell.innerHTML = `<span class="text-sm font-medium tabular-nums">${prevDay}</span>`;
+            cell.innerHTML = `<span class="text-sm font-medium text-gray-300 tabular-nums">${prevDay}</span>`;
             cell.disabled = true;
           } else if (i >= mondayIndex + daysInMonth) {
+            // Next month day
             const nextDay = i - (mondayIndex + daysInMonth) + 1;
-            cell.className = 'h-12 flex flex-col items-center justify-center rounded-xl text-gray-300 cursor-default';
-            cell.innerHTML = `<span class="text-sm font-medium tabular-nums">${nextDay}</span>`;
+            cell.innerHTML = `<span class="text-sm font-medium text-gray-300 tabular-nums">${nextDay}</span>`;
             cell.disabled = true;
           } else {
+            // Current month day
             const dayNum = i - mondayIndex + 1;
             const dayOccs = dayMap[dayNum] || [];
-            const isSelected = selectedDayFilter === dayNum;
-            const isToday = isTodayMonth && dayNum === today.getDate();
 
-            const allPaid = dayOccs.length > 0 && dayOccs.every(o => isItemPaid(o.item, viewYear, viewMonth));
-            const unpaidOccs = dayOccs.filter(o => !isItemPaid(o.item, viewYear, viewMonth));
-
-            let indicatorHTML = '<div class="h-2.5 mt-0.5 flex items-center justify-center gap-0.5">';
-            if (dayOccs.length > 0) {
-              if (allPaid) {
-                indicatorHTML += `
-                  <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 text-white flex items-center justify-center" title="All paid">
-                    <svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
+            if (dayOccs.length === 0) {
+              cell.className += ' hover:bg-gray-100 active:scale-95';
+              cell.innerHTML = `<span class="text-sm font-semibold text-gray-800 tabular-nums">${dayNum}</span>`;
+              cell.addEventListener('click', () => openFormModal(null, dayNum));
+            } else if (dayOccs.length === 1) {
+              cell.className += ' hover:scale-105 active:scale-95';
+              cell.innerHTML = `
+                <div class="relative inline-flex items-center justify-center">
+                  ${renderIconHTML(dayOccs[0].item, 'w-9 h-9')}
+                  <span class="absolute -bottom-1 -right-1.5 min-w-[18px] h-[16px] px-1 rounded-full bg-white text-[10px] font-bold text-gray-900 shadow-sm border border-gray-200/80 flex items-center justify-center tabular-nums leading-none">
+                    ${dayNum}
                   </span>
-                `;
-              } else {
-                const dotsToShow = unpaidOccs.slice(0, 3);
-                for (const u of dotsToShow) {
-                  indicatorHTML += `<span class="w-1.5 h-1.5 rounded-full" style="background-color: ${getDisplayColor(u.item.color)};"></span>`;
-                }
-                if (unpaidOccs.length < dayOccs.length) {
-                  indicatorHTML += `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>`;
-                }
-              }
+                </div>
+              `;
+              cell.addEventListener('click', () => filterDay(dayNum));
+            } else {
+              // 2+ items on the same day
+              cell.className += ' hover:scale-105 active:scale-95';
+              cell.innerHTML = `
+                <div class="relative inline-flex items-center justify-center w-10 h-9">
+                  <div class="absolute left-0 top-0.5 scale-90 origin-left opacity-90">
+                    ${renderIconHTML(dayOccs[0].item, 'w-8 h-8')}
+                  </div>
+                  <div class="absolute right-0 bottom-0.5 scale-90 origin-right ring-2 ring-white rounded-[10px]">
+                    ${renderIconHTML(dayOccs[1].item, 'w-8 h-8')}
+                  </div>
+                  <span class="absolute -bottom-1 -right-1 min-w-[18px] h-[16px] px-1 rounded-full bg-white text-[10px] font-bold text-gray-900 shadow-sm border border-gray-200/80 flex items-center justify-center tabular-nums leading-none z-10">
+                    ${dayNum}
+                  </span>
+                </div>
+              `;
+              cell.addEventListener('click', () => filterDay(dayNum));
             }
-            indicatorHTML += '</div>';
-
-            cell.className = `h-12 flex flex-col items-center justify-center rounded-xl transition active:scale-95 focus:outline-none ${
-              isSelected
-                ? 'bg-gray-950 text-white shadow-sm'
-                : isToday
-                  ? 'bg-gray-100 text-gray-950 font-bold'
-                  : 'hover:bg-gray-100/80 text-gray-800'
-            }`;
-
-            cell.innerHTML = `
-              <span class="text-sm font-semibold tabular-nums leading-none">${dayNum}</span>
-              ${indicatorHTML}
-            `;
-
-            cell.addEventListener('click', () => {
-              if (dayOccs.length === 0) {
-                selectedDayFilter = null;
-                openFormModal(null, dayNum);
-              } else {
-                selectedDayFilter = selectedDayFilter === dayNum ? null : dayNum;
-                renderAll();
-              }
-            });
+            if(dayOccs.length){
+              const done=dayOccs.every(o=>isPaid(o.item));
+              cell.dataset.day=dayNum;
+              cell.setAttribute('aria-pressed',selectedDay===dayNum);
+              cell.setAttribute('aria-label',monthKey()+' day '+dayNum+(done?' paid':' unpaid'));
+              if(selectedDay===dayNum)cell.style.outline='2px solid #059669';
+              cell.insertAdjacentHTML('beforeend',done?'<b style="position:absolute;top:0;right:0;z-index:12;background:#059669;color:white;border-radius:50%;width:16px;font-size:11px">✓</b>':'<i style="position:absolute;bottom:0;background:#f59e0b;border-radius:50%;width:5px;height:5px"></i>');
+            }
           }
-
           grid.appendChild(cell);
         }
       }
 
       function renderDueList(occs, monthName) {
-        const heading = document.getElementById('dueListHeading');
-        const clearBtn = document.getElementById('btnClearDayFilter');
+        el('dueListHeading').textContent='Due in '+monthName+(selectedDay?' '+selectedDay:'');
         const container = document.getElementById('dueListContainer');
         container.innerHTML = '';
 
-        let filtered = occs;
-        if (selectedDayFilter !== null) {
-          filtered = occs.filter(o => o.effectiveDay === selectedDayFilter);
-          heading.textContent = `Due on ${monthName.slice(0, 3)} ${selectedDayFilter}`;
-          clearBtn.classList.remove('hidden');
-        } else {
-          heading.textContent = `Due in ${monthName}`;
-          clearBtn.classList.add('hidden');
-        }
-
-        if (filtered.length === 0) {
+        if (occs.length === 0) {
           container.innerHTML = `
-            <div class="bg-white rounded-2xl border border-gray-100 p-6 text-center shadow-soft">
-              <p class="text-sm font-semibold text-gray-600">No payments scheduled</p>
-              <p class="text-xs text-gray-400 mt-1">Tap the + button above or connect Firebase Sync to load your items.</p>
+            <div class="bg-white rounded-2xl border border-gray-100 p-5 text-center">
+              <p class="text-sm font-medium text-gray-500">No payments scheduled in ${monthName}</p>
+              <p class="text-xs text-gray-400 mt-1">Tap any day on the calendar or the + button to add one.</p>
             </div>
           `;
           return;
         }
 
-        for (const occ of filtered) {
+        for (const occ of occs) {
           const { item, effectiveDay, installmentNumber, totalInstallments } = occ;
-          const paid = isItemPaid(item, viewYear, viewMonth);
+          const badge = item.type === 'installment'
+            ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold tabular-nums">${installmentNumber} / ${totalInstallments}</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[10px] font-semibold">Subscription</span>`;
 
-          const card = document.createElement('div');
-          card.className = `w-full bg-white rounded-2xl border shadow-soft px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer transition active:scale-[0.99] ${
-            paid ? 'border-emerald-100 bg-white/80' : 'border-gray-100/90 hover:border-gray-200'
-          }`;
-
-          const instBadge = item.type === 'installment'
-            ? `<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold tabular-nums">${installmentNumber}/${totalInstallments}</span>`
-            : '';
-
-          const paidBadge = paid
-            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">Paid</span>`
-            : '';
-
-          card.innerHTML = `
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <!-- Circular Tick Button -->
-              <button
-                type="button"
-                data-role="tick"
-                aria-label="${paid ? 'Mark unpaid' : 'Mark paid'}"
-                class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition active:scale-90 ${
-                  paid
-                    ? 'bg-emerald-500 text-white shadow-xs'
-                    : 'border-2 border-gray-300 bg-white hover:border-emerald-400'
-                }"
-              >
-                ${paid ? `
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                ` : ''}
-              </button>
-
-              <!-- Item Info -->
-              <div class="min-w-0 flex-1">
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full text-left bg-white rounded-2xl border border-gray-100/90 shadow-soft px-3.5 py-3 flex items-center justify-between gap-3 hover:border-gray-200 active:scale-[0.99] transition';
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              ${renderIconHTML(item, 'w-10 h-10')}
+              <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${getDisplayColor(item.color)};"></span>
-                  <p class="text-sm font-semibold truncate ${paid ? 'line-through text-gray-400' : 'text-gray-950'}">
-                    ${escapeHTML(item.name)}
-                  </p>
+                  <p class="text-sm font-semibold text-gray-950 truncate">${escapeHTML(item.name)}</p>
                 </div>
-                <div class="flex items-center flex-wrap gap-1.5 mt-1">
-                  <span class="text-xs font-medium text-gray-400">${monthName.slice(0, 3)} ${effectiveDay}</span>
-                  ${instBadge}
-                  ${paidBadge}
+                <div class="flex items-center gap-1.5 mt-0.5">
+                  <span class="text-xs text-gray-400 font-medium">${MONTH_NAMES[viewMonth].slice(0, 3)} ${effectiveDay}</span>
+                  ${badge}
                 </div>
                 ${item.note ? `<p class="text-[11px] text-gray-400 truncate mt-0.5">${escapeHTML(item.note)}</p>` : ''}
               </div>
             </div>
-
-            <!-- Amount -->
             <div class="text-right shrink-0">
-              <p class="text-sm font-bold tabular-nums ${paid ? 'text-gray-400 line-through' : 'text-gray-950'}">
-                ${formatMoney(item.amount)}
-              </p>
+              <p class="text-sm font-bold text-gray-950 tabular-nums">${formatMoney(item.amount)}</p>
             </div>
           `;
-
-          // Stop propagation on tick button so it toggles paid without opening edit modal
-          const tickBtn = card.querySelector('[data-role="tick"]');
-          tickBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleItemPaid(item, viewYear, viewMonth);
-          });
-
-          // Clicking card opens Add/Edit Modal
-          card.addEventListener('click', () => openFormModal(item));
-
-          container.appendChild(card);
+          row.addEventListener('click', () => openFormModal(item));
+          const done=isPaid(item);
+          const wrap=document.createElement('div');
+          wrap.className='flex items-center bg-white rounded-2xl shadow-soft pr-1';
+          row.style.cssText='min-width:0;flex:1;flex-wrap:wrap;gap:5px;border:0;box-shadow:none;padding:12px';
+          const name=row.querySelector('p');
+          if(done){
+            name.style.textDecoration='line-through';
+            name.insertAdjacentHTML('afterend','<span class="rounded-full px-2 bg-emerald-50 text-emerald-700 text-xs font-bold">Paid</span>');
+          }
+          const tick=document.createElement('button');
+          tick.type='button';tick.style.cssText='width:44px;height:44px;flex:none';
+          tick.setAttribute('aria-label',(done?'Unmark ':'Mark paid ')+item.name+' '+formatMoney(item.amount));
+          tick.setAttribute('aria-pressed',done);
+          tick.innerHTML='<span style="display:inline-block;border:2px solid '+(done?'#059669':'#cbd5e1')+';width:27px;height:27px;border-radius:50%;color:white;background:'+(done?'#059669':'white')+'">✓</span>';
+          tick.onclick=()=>toggle(item);
+          wrap.append(row,tick);container.append(wrap);
         }
       }
 
@@ -1083,54 +1235,126 @@
         section.classList.remove('hidden');
         for (const item of paused) {
           const row = document.createElement('div');
-          row.className = 'bg-white/75 rounded-2xl border border-gray-200/70 px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-white transition';
+          row.className = 'bg-white/75 rounded-2xl border border-gray-200/70 px-3.5 py-3 flex items-center justify-between gap-3';
           row.innerHTML = `
-            <div class="flex items-center gap-2.5 min-w-0 opacity-75">
-              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${getDisplayColor(item.color)};"></span>
+            <div class="flex items-center gap-3 min-w-0 opacity-75">
+              ${renderIconHTML(item, 'w-9 h-9')}
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-gray-700 truncate">${escapeHTML(item.name)}</p>
-                <p class="text-[11px] text-gray-400 truncate">${formatMoney(item.amount)} · Paused</p>
+                <p class="text-[11px] text-gray-400 truncate">${escapeHTML(item.note || 'Paused')}</p>
               </div>
             </div>
             <button
               type="button"
-              data-role="activate"
               class="shrink-0 px-3 py-1.5 rounded-full bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800 active:scale-95 transition"
             >
               Activate
             </button>
           `;
-
-          row.querySelector('[data-role="activate"]').addEventListener('click', (e) => {
-            e.stopPropagation();
+          row.querySelector('button').addEventListener('click', () => {
             item.status = 'active';
+            saveItems();
             renderAll();
-            pushToFirebase();
           });
-
-          row.addEventListener('click', () => openFormModal(item));
           container.appendChild(row);
         }
       }
 
-      // --- ADD / EDIT MODAL ---
+      // --- DAY MODAL ---
+      function openDayModal(dayNum, dayOccs) {
+        activeDayModalDate = dayNum;
+        document.getElementById('dayModalTitle').textContent = `${MONTH_NAMES[viewMonth]} ${dayNum}, ${viewYear}`;
+        document.getElementById('dayModalSubtitle').textContent = `${dayOccs.length} ${dayOccs.length === 1 ? 'payment' : 'payments'} due`;
+
+        const list = document.getElementById('dayModalItems');
+        list.innerHTML = '';
+
+        for (const occ of dayOccs) {
+          const { item, installmentNumber, totalInstallments } = occ;
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-gray-100 bg-gray-50/70 p-3.5 flex flex-col gap-3';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${renderIconHTML(item, 'w-10 h-10')}
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-gray-950 truncate">${escapeHTML(item.name)}</p>
+                  <p class="text-xs text-gray-500">
+                    ${item.type === 'installment' ? `Installment ${installmentNumber} of ${totalInstallments}` : getCycleLabel(item.cycleMonths)}
+                  </p>
+                </div>
+              </div>
+              <p class="text-sm font-extrabold text-gray-950 tabular-nums shrink-0">${formatMoney(item.amount)}</p>
+            </div>
+            ${item.note ? `<p class="text-xs text-gray-500 bg-white rounded-xl px-3 py-2 border border-gray-100">${escapeHTML(item.note)}</p>` : ''}
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-action="edit" class="py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-50">Edit</button>
+              <button type="button" data-action="pause" class="py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-semibold text-gray-800 hover:bg-gray-50">Pause</button>
+              <button type="button" data-action="delete" class="py-1.5 rounded-xl bg-red-50 text-xs font-semibold text-red-600 hover:bg-red-100">Delete</button>
+            </div>
+          `;
+
+          card.querySelector('[data-action="edit"]').addEventListener('click', () => {
+            closeDayModal();
+            openFormModal(item);
+          });
+          card.querySelector('[data-action="pause"]').addEventListener('click', () => {
+            item.status = 'paused';
+            saveItems();
+            closeDayModal();
+            renderAll();
+          });
+          card.querySelector('[data-action="delete"]').addEventListener('click', () => {
+            items = items.filter(i => i.id !== item.id);
+            saveItems();
+            closeDayModal();
+            renderAll();
+          });
+
+          list.appendChild(card);
+        }
+
+        const modal = document.getElementById('dayModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDayModal() {
+        const modal = document.getElementById('dayModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function getCycleLabel(cycleMonths) {
+        const c = parseInt(cycleMonths, 10) || 1;
+        if (c === 1) return 'Monthly subscription';
+        if (c === 3) return 'Every 3 months';
+        if (c === 6) return 'Every 6 months';
+        if (c === 12) return 'Yearly subscription';
+        return `Every ${c} months`;
+      }
+
+      // --- ADD / EDIT FORM MODAL ---
       function setFormType(type) {
         formType = type;
+        el('fieldSubStart').disabled=type!=='subscription';
+        el('fieldInstStart').disabled=type!=='installment';
+        el('fieldInstStart').required=type==='installment';
         const tabSub = document.getElementById('tabSubscription');
         const tabInst = document.getElementById('tabInstallment');
-        const subWrap = document.getElementById('subCycleWrap');
-        const instWrap = document.getElementById('instTotalWrap');
+        const subFields = document.getElementById('subFields');
+        const instFields = document.getElementById('instFields');
 
         if (type === 'subscription') {
           tabSub.className = 'py-2 rounded-xl text-xs font-bold transition bg-white text-gray-950 shadow-sm';
           tabInst.className = 'py-2 rounded-xl text-xs font-bold transition text-gray-500 hover:text-gray-800';
-          subWrap.classList.remove('hidden');
-          instWrap.classList.add('hidden');
+          subFields.classList.remove('hidden');
+          instFields.classList.add('hidden');
         } else {
           tabInst.className = 'py-2 rounded-xl text-xs font-bold transition bg-white text-gray-950 shadow-sm';
           tabSub.className = 'py-2 rounded-xl text-xs font-bold transition text-gray-500 hover:text-gray-800';
-          instWrap.classList.remove('hidden');
-          subWrap.classList.add('hidden');
+          instFields.classList.remove('hidden');
+          subFields.classList.add('hidden');
         }
       }
 
@@ -1140,36 +1364,96 @@
         for (const hex of COLOR_SWATCHES) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `w-6 h-6 rounded-full transition ${
-            selectedColor.toUpperCase() === hex.toUpperCase()
-              ? 'ring-2 ring-offset-2 ring-gray-900 scale-105'
-              : 'hover:scale-105'
-          }`;
+          btn.className = `w-7 h-7 rounded-full transition ${selectedColor === hex ? 'ring-2 ring-offset-2 ring-gray-900 scale-105' : 'hover:scale-105'}`;
           btn.style.backgroundColor = hex;
           btn.addEventListener('click', () => {
             selectedColor = hex;
+            if (selectedIconType !== 'souhoola') {
+              selectedIconType = 'badge';
+            }
+            renderIconPicker();
             renderColorPalette();
           });
           container.appendChild(btn);
         }
       }
 
+      function renderIconPicker() {
+        const container = document.getElementById('iconPickerGrid');
+        if (!container) return;
+        container.innerHTML = '';
+        for (const opt of ICON_OPTIONS) {
+          const isSelected = selectedIconType === opt.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.title = opt.label;
+          btn.className = `p-1 rounded-xl flex flex-col items-center justify-center gap-1 transition ${
+            isSelected ? 'ring-2 ring-gray-950 bg-gray-100' : 'hover:bg-gray-50 border border-gray-100'
+          }`;
+          const previewItem = {
+            iconType: opt.id,
+            color: opt.id === 'souhoola' ? selectedColor : opt.defaultColor,
+            badgeText: (document.getElementById('fieldBadgeText').value || 'AB').toUpperCase(),
+            name: opt.label
+          };
+          btn.innerHTML = `
+            ${renderIconHTML(previewItem, 'w-8 h-8')}
+            <span class="text-[9px] font-semibold text-gray-500 truncate w-full text-center">${opt.label}</span>
+          `;
+          btn.addEventListener('click', () => {
+            selectedIconType = opt.id;
+            if (opt.id !== 'badge' && opt.id !== 'souhoola') {
+              selectedColor = opt.defaultColor;
+            }
+            renderIconPicker();
+            renderColorPalette();
+          });
+          container.appendChild(btn);
+        }
+      }
+
+      function renderPresetChips() {
+        const container = document.getElementById('presetChips');
+        container.innerHTML = '';
+        for (const preset of BRAND_PRESETS) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'shrink-0 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-xs font-semibold text-gray-800 transition flex items-center gap-1.5';
+          chip.innerHTML = `
+            ${renderIconHTML(preset,'w-6 h-6')}
+            ${escapeHTML(preset.name)}
+          `;
+          chip.addEventListener('click', () => {
+            setFormType(preset.type);
+            document.getElementById('fieldName').value = preset.name;
+            document.getElementById('fieldBadgeText').value = preset.badgeText;
+            selectedColor = preset.color === '#FFFFFF' ? '#111827' : preset.color;
+            selectedIconType = preset.iconType;
+            renderIconPicker();
+            renderColorPalette();
+          });
+          container.appendChild(chip);
+        }
+      }
+
       function openFormModal(item = null, prefillDay = null) {
         document.getElementById('formCurrencyLabel').textContent = currency;
-        const defaultYM = getMonthKey(viewYear, viewMonth);
+        const defaultYM = formatYearMonth(viewYear, viewMonth);
 
         if (item) {
           document.getElementById('formModalTitle').textContent = 'Edit Payment';
-          document.getElementById('fieldId').value = item.id || '';
-          document.getElementById('fieldName').value = item.name || '';
-          document.getElementById('fieldAmount').value = item.amount ?? '';
-          document.getElementById('fieldDay').value = item.day || 1;
-          document.getElementById('fieldStartMonth').value = item.startMonth || defaultYM;
-          document.getElementById('fieldCycleMonths').value = item.cycleMonths || 1;
-          document.getElementById('fieldTotalInstallments').value = item.totalInstallments || 12;
-          document.getElementById('fieldStatus').value = item.status || 'active';
+          document.getElementById('fieldId').value = item.id;
+          document.getElementById('fieldName').value = item.name;
+          document.getElementById('fieldAmount').value = item.amount;
+          document.getElementById('fieldDay').value = item.day;
+          document.getElementById('fieldCycle').value = item.cycleMonths || 1;
+          document.getElementById('fieldSubStart').value = item.startMonth || defaultYM;
+          document.getElementById('fieldInstStart').value = item.startMonth || defaultYM;
+          document.getElementById('fieldTotalInst').value = item.totalInstallments || 12;
+          document.getElementById('fieldBadgeText').value = item.badgeText || item.name.slice(0, 2).toUpperCase();
           document.getElementById('fieldNote').value = item.note || '';
-          selectedColor = getDisplayColor(item.color);
+          selectedColor = item.color || '#111827';
+          selectedIconType = iconFor(item);
           setFormType(item.type || 'subscription');
           document.getElementById('btnDeleteInForm').classList.remove('hidden');
         } else {
@@ -1177,15 +1461,16 @@
           document.getElementById('itemForm').reset();
           document.getElementById('fieldId').value = '';
           document.getElementById('fieldDay').value = prefillDay || 1;
-          document.getElementById('fieldStartMonth').value = defaultYM;
-          document.getElementById('fieldCycleMonths').value = 1;
-          document.getElementById('fieldTotalInstallments').value = 12;
-          document.getElementById('fieldStatus').value = 'active';
+          document.getElementById('fieldSubStart').value = defaultYM;
+          document.getElementById('fieldInstStart').value = defaultYM;
+          document.getElementById('fieldTotalInst').value = 12;
           selectedColor = '#111827';
+          selectedIconType = 'badge';
           setFormType('subscription');
           document.getElementById('btnDeleteInForm').classList.add('hidden');
         }
 
+        renderIconPicker();
         renderColorPalette();
         const modal = document.getElementById('formModal');
         modal.classList.remove('hidden');
@@ -1198,154 +1483,150 @@
         modal.classList.remove('flex');
       }
 
-      // --- SYNC MODAL ---
-      function openSyncModal() {
-        document.getElementById('syncFeedback').classList.add('hidden');
-        document.getElementById('fieldFirebaseUrl').value = firebaseUrl || '';
-        const modal = document.getElementById('syncModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeSyncModal() {
-        const modal = document.getElementById('syncModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
       // --- EVENT LISTENERS ---
       document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        selectedDay=null;
         viewMonth--;
-        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-        selectedDayFilter = null;
+        if (viewMonth < 0) {
+          viewMonth = 11;
+          viewYear--;
+        }
         renderAll();
       });
 
       document.getElementById('btnNextMonth').addEventListener('click', () => {
+        selectedDay=null;
         viewMonth++;
-        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-        selectedDayFilter = null;
+        if (viewMonth > 11) {
+          viewMonth = 0;
+          viewYear++;
+        }
         renderAll();
       });
 
       document.getElementById('btnBackToMonth').addEventListener('click', () => {
-        viewYear = today.getFullYear();
-        viewMonth = today.getMonth();
-        selectedDayFilter = null;
+        selectedDay=null;
+        viewYear = DEFAULT_YEAR;
+        viewMonth = DEFAULT_MONTH;
         renderAll();
-      });
-
-      document.getElementById('btnClearDayFilter').addEventListener('click', () => {
-        selectedDayFilter = null;
-        renderAll();
-      });
-
-      document.getElementById('btnRefresh').addEventListener('click', () => {
-        if (firebaseUrl) {
-          fetchFromFirebase(false);
-        } else {
-          openSyncModal();
-        }
       });
 
       document.getElementById('btnAdd').addEventListener('click', () => openFormModal(null));
       document.getElementById('btnCloseFormModal').addEventListener('click', closeFormModal);
+      document.getElementById('btnCloseDayModal').addEventListener('click', closeDayModal);
+
+      document.getElementById('btnAddOnThisDay').addEventListener('click', () => {
+        const day = activeDayModalDate;
+        closeDayModal();
+        openFormModal(null, day);
+      });
+
       document.getElementById('tabSubscription').addEventListener('click', () => setFormType('subscription'));
       document.getElementById('tabInstallment').addEventListener('click', () => setFormType('installment'));
 
       document.getElementById('currencySelect').addEventListener('change', (e) => {
         currency = e.target.value;
+        saveCurrency(currency);
         renderAll();
-        pushToFirebase();
       });
 
       document.getElementById('itemForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const existingId = document.getElementById('fieldId').value;
+        const id = document.getElementById('fieldId').value;
         const name = document.getElementById('fieldName').value.trim();
         const amount = parseFloat(document.getElementById('fieldAmount').value) || 0;
         const day = Math.min(31, Math.max(1, parseInt(document.getElementById('fieldDay').value, 10) || 1));
-        const startMonth = document.getElementById('fieldStartMonth').value || getMonthKey(viewYear, viewMonth);
-        const status = document.getElementById('fieldStatus').value || 'active';
+        const badgeText = document.getElementById('fieldBadgeText').value.trim().toUpperCase() || name.slice(0, 2).toUpperCase();
         const note = document.getElementById('fieldNote').value.trim();
 
+        const startMonth = formType === 'subscription'
+          ? document.getElementById('fieldSubStart').value
+          : document.getElementById('fieldInstStart').value;
+
         const payload = {
-          id: existingId || `item-${Date.now()}`,
+          id: id || `item-${Date.now()}`,
           name,
           type: formType,
           amount,
           day,
-          startMonth,
-          cycleMonths: formType === 'subscription' ? (parseInt(document.getElementById('fieldCycleMonths').value, 10) || 1) : 1,
-          totalInstallments: formType === 'installment' ? Math.max(1, parseInt(document.getElementById('fieldTotalInstallments').value, 10) || 12) : null,
-          status,
+          startMonth: startMonth || formatYearMonth(viewYear, viewMonth),
+          cycleMonths: formType === 'subscription' ? parseInt(document.getElementById('fieldCycle').value, 10) || 1 : 1,
+          totalInstallments: formType === 'installment' ? Math.max(1, parseInt(document.getElementById('fieldTotalInst').value, 10) || 12) : null,
+          status: 'active',
+          iconType: selectedIconType,
+          badgeText,
           color: selectedColor,
           note
         };
 
-        if (existingId) {
-          const idx = items.findIndex(i => i.id === existingId);
+        if (id) {
+          const idx = items.findIndex(i => i.id === id);
           if (idx !== -1) {
-            items[idx] = { ...items[idx], ...payload };
-          } else {
-            items.push(payload);
+            payload.status = items[idx].status;
+            items[idx] = {...items[idx],...payload};
           }
         } else {
           items.push(payload);
         }
 
+        saveItems();
         closeFormModal();
         renderAll();
-        pushToFirebase();
       });
 
       document.getElementById('btnDeleteInForm').addEventListener('click', () => {
         const id = document.getElementById('fieldId').value;
         if (id) {
           items = items.filter(i => i.id !== id);
+          saveItems();
           closeFormModal();
           renderAll();
-          pushToFirebase();
         }
       });
 
-      // Sync Modal Events
+      // Reset / Options Modal
+      const resetModal = document.getElementById('resetModal');
+      const syncModal = document.getElementById('syncModal');
+
+      function openSyncModal() {
+        document.getElementById('syncFeedback').classList.add('hidden');
+        el('fieldFirebaseInput').value=base;
+        syncModal.classList.remove('hidden');
+        syncModal.classList.add('flex');
+      }
+
+      function closeSyncModal() {
+        syncModal.classList.add('hidden');
+        syncModal.classList.remove('flex');
+      }
+
       document.getElementById('btnSyncStatus').addEventListener('click', openSyncModal);
       document.getElementById('btnCloseSyncModal').addEventListener('click', closeSyncModal);
 
-      document.getElementById('btnConnectFirebase').addEventListener('click', async () => {
-        const raw = cleanUrl(document.getElementById('fieldFirebaseUrl').value);
-        if (!raw || !raw.startsWith('https://')) {
-          showSyncFeedback('Please enter a valid https:// Firebase Realtime Database URL.', true);
-          return;
-        }
-        firebaseUrl = raw;
-        try {
-          localStorage.setItem(STORAGE_FB_URL_KEY, firebaseUrl);
-        } catch (e) {}
-
-        const ok = await fetchFromFirebase(true);
-        if (ok) {
-          showSyncFeedback('Connected and synced with Firebase!');
-        } else {
-          showSyncFeedback('Could not connect. Check your Database URL and Firebase Rules.', true);
-        }
+      document.getElementById('btnOptSyncSettings').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        openSyncModal();
       });
 
-      document.getElementById('btnDisconnectFirebase').addEventListener('click', () => {
-        firebaseUrl = '';
-        try {
-          localStorage.removeItem(STORAGE_FB_URL_KEY);
-          localStorage.removeItem(LEGACY_FB_CONFIG_KEY);
-        } catch (e) {}
-        document.getElementById('fieldFirebaseUrl').value = '';
-        updateSyncUI('local');
+      el('btnConnectFirebase').onclick=()=>{
+        try{
+          const raw=el('fieldFirebaseInput').value.trim();
+          const url=normalize(parse(raw)?.databaseURL||raw);
+          if(dirty&&!confirm('Replace unsynced local changes with cloud data? Export first if needed.'))return;
+          dirty=false;base=url;pull();
+        }catch{showSyncFeedback('Check the Firebase URL.',true)}
+      };
+      el('btnDisconnectFirebase').addEventListener('click',()=>{
+        connected=false;dirty=false;base='';
+        localStorage.removeItem(URL_KEY);localStorage.removeItem(FB_CONFIG_KEY);updateSyncUI('local');
+        document.getElementById('fieldFirebaseInput').value = '';
         showSyncFeedback('Disconnected. Using local browser storage.');
       });
 
       // Export JSON
       document.getElementById('btnExportJson').addEventListener('click', () => {
-        const payload = JSON.stringify({ items, currency, paid: paidMap, exportedAt: new Date().toISOString() }, null, 2);
+        const payload = JSON.stringify({ items, currency, paid, exportedAt: new Date().toISOString() }, null, 2);
         const blob = new Blob([payload], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1365,25 +1646,54 @@
         const reader = new FileReader();
         reader.onload = (evt) => {
           try {
-            const parsed = JSON.parse(evt.target.result);
+            const backup = JSON.parse(evt.target.result);const parsed=backup.trackerData||backup;
             const importedItems = Array.isArray(parsed) ? parsed : parsed.items;
-            if (!Array.isArray(importedItems)) throw new Error('Invalid JSON');
-            items = importedItems;
-            if (parsed.currency) currency = parsed.currency;
-            if (parsed.paid && typeof parsed.paid === 'object') paidMap = parsed.paid;
+            if(!valid(importedItems)||parsed.currency&&!/^[A-Z]{3}$/.test(parsed.currency))throw Error();
+            if(!confirm('Replace the current list with this backup? This also updates connected cloud data.'))return;
+            items=importedItems;currency=parsed.currency||currency;
+            if(parsed.paid && typeof parsed.paid==="object")paid=parsed.paid;
+            save({items,currency,paid});
             renderAll();
-            pushToFirebase();
             showSyncFeedback(`Imported ${items.length} items successfully!`);
           } catch (err) {
-            showSyncFeedback('Invalid JSON backup file.', true);
+            showSyncFeedback('Could not read backup file. Make sure it is a valid JSON export.', true);
           }
           e.target.value = '';
         };
         reader.readAsText(file);
       });
 
+      document.getElementById('btnRefresh').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('btnOptCancel').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('btnOptJumpCurrent').addEventListener('click', () => {
+        selectedDay=null;
+        viewYear = DEFAULT_YEAR;
+        viewMonth = DEFAULT_MONTH;
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        renderAll();
+      });
+      document.getElementById('btnOptResetDefaults').addEventListener('click', () => {
+        if(!confirm('Clear all bills and paid history, including connected cloud data?'))return;
+        items=[];paid={};
+        selectedDay=null;
+        currency = 'EGP';
+        viewYear = DEFAULT_YEAR;
+        viewMonth = DEFAULT_MONTH;
+        save({items,currency,paid});
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+        renderAll();
+      });
+
       // Close modals on backdrop click
-      [document.getElementById('formModal'), document.getElementById('syncModal')].forEach((modal) => {
+      [document.getElementById('dayModal'), document.getElementById('formModal'), resetModal, syncModal].forEach(modal => {
         modal.addEventListener('click', (e) => {
           if (e.target === modal) {
             modal.classList.add('hidden');
@@ -1392,14 +1702,14 @@
         });
       });
 
-      // --- INITIALIZE ---
-      renderAll();
-      if (firebaseUrl) {
-        // Fetch from Firebase FIRST so existing cloud items are never overwritten
-        fetchFromFirebase(false);
-      } else {
-        updateSyncUI('local');
-      }
+      // --- INIT ---
+      renderPresetChips();
+      el('clearFilter').onclick=()=>filterDay(null);
+      el('dayOptions').onclick=()=>openDayModal(selectedDay,getOccurrencesForMonth(viewYear,viewMonth).filter(o=>o.effectiveDay===selectedDay));
+      if(base)pull();else renderAll();
+      document.addEventListener('visibilitychange',()=>{
+        if(!document.hidden && connected && !document.querySelector('[id$="Modal"].flex'))pull();
+      });
     })();
   </script>
 </body>
